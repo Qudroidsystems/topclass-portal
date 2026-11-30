@@ -1046,6 +1046,20 @@ public function update(Request $request, $id): JsonResponse
                 ]);
             }
 
+            // A class change also applies to the LATER terms of the same session
+            // (promotion pre-creates rows for terms 1-3). Earlier terms keep the
+            // old class so their results stay where they were recorded.
+            Studentclass::where('studentId', $id)
+                ->where('sessionid', $request->sessionid)
+                ->whereRaw('CAST(termid AS UNSIGNED) > ?', [(int) $request->termid])
+                ->where('schoolclassid', '!=', $request->schoolclassid)
+                ->update(['schoolclassid' => $request->schoolclassid]);
+            StudentCurrentTerm::where('studentId', $id)
+                ->where('sessionId', $request->sessionid)
+                ->where('termId', '>', (int) $request->termid)
+                ->where('schoolclassId', '!=', $request->schoolclassid)
+                ->update(['schoolclassId' => $request->schoolclassid]);
+
             // 3. PromotionStatus
             PromotionStatus::updateOrCreate(
                 [

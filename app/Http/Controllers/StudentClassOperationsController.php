@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PromotionStatus;
 use App\Models\Schoolclass;
 use App\Models\SchoolInformation;
 use App\Models\Schoolsession;
 use App\Models\Schoolterm;
 use App\Models\Student;
 use App\Models\StudentCurrentTerm;
+use App\Models\Studentclass;
+use App\Models\Subjectclass;
+use App\Models\SubjectRegistrationStatus;
 use App\Models\SubjectTeacher;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -47,7 +51,10 @@ class StudentClassOperationsController extends Controller
             'removeFromTerm', 'bulkRemoveFromTerm',
         ]]);
         $this->middleware('permission:View student|Show Student|Create student|Update student|Delete student', ['only' => [
-            'getExamSubjects', 'examAttendancePdf',
+            'getExamSubjects', 'examAttendancePdf', 'getClassConflicts',
+        ]]);
+        $this->middleware('permission:Update student', ['only' => [
+            'resolveClassConflicts',
         ]]);
     }
 
@@ -315,10 +322,14 @@ class StudentClassOperationsController extends Controller
                 ->whereHas('subjectclass', fn ($q) => $q->where('schoolclassid', $request->class_id))
                 ->get()
                 ->map(fn ($st) => [
-                    'id'      => $st->id,
-                    'subject' => $st->subject->subject ?? 'N/A',
-                    'code'    => $st->subject->subject_code ?? '',
-                    'teacher' => $st->user->name ?? 'N/A',
+                    'id'          => $st->id,
+                    'subject'     => $st->subject->subject ?? 'N/A',
+                    'code'        => $st->subject->subject_code ?? '',
+                    'teacher'     => $st->user->name ?? 'N/A',
+                    // Students who registered this subject — the sheet lists only these
+                    'student_ids' => $this->registeredStudentIdsForSubject(
+                        $st->id, $request->class_id, $request->term_id, $request->session_id
+                    ),
                 ])
                 ->sortBy('subject', SORT_NATURAL | SORT_FLAG_CASE)
                 ->values();
@@ -363,12 +374,23 @@ class StudentClassOperationsController extends Controller
             ->whereIn('studentId', $request->student_ids)
             ->pluck('studentId');
 
+        // When a subject is chosen from the list, keep only students who
+        // registered that subject (manual "Other" subjects keep the whole class).
+        if ($request->filled('subjectteacher_id')) {
+            $subjectStudentIds = $this->registeredStudentIdsForSubject(
+                $request->subjectteacher_id, $request->class_id, $request->term_id, $request->session_id
+            );
+            $registeredIds = $registeredIds->intersect($subjectStudentIds)->values();
+        }
+
         $students = Student::whereIn('id', $registeredIds)
             ->orderBy('lastname')->orderBy('firstname')
             ->get(['id', 'admissionNo', 'firstname', 'lastname', 'othername']);
 
         if ($students->isEmpty()) {
-            return back()->with('error', 'No registered students found for the selection.');
+            return back()->with('error', $request->filled('subjectteacher_id')
+                ? 'None of the selected students are registered for this subject.'
+                : 'No registered students found for the selection.');
         }
 
         $class   = Schoolclass::with('armRelation')->find($request->class_id);
@@ -418,5 +440,209 @@ class StudentClassOperationsController extends Controller
             ->setPaper('A4', 'portrait')
             ->setOptions(['isHtml5ParserEnabled' => true, 'defaultFont' => 'DejaVu Sans'])
             ->stream($filename);
+    }
+
+    /**
+     * IDs of students registered for a subject (subject-teacher assignment)
+     * in a given class, term and session.
+     */
+    private function registeredStudentIdsForSubject($subjectTeacherId, $classId, $termId, $sessionId): array
+    {
+        $subjectclassIds = Subjectclass::where('subjectteacherid', $subjectTeacherId)
+            ->where('schoolclassid', $classId)
+            ->pluck('id');
+
+        if ($subjectclassIds->isEmpty()) {
+            return [];
+        }
+
+        return SubjectRegistrationStatus::whereIn('subjectclassid', $subjectclassIds)
+            ->where('termid', $termId)
+            ->where('sessionid', $sessionId)
+            ->distinct()
+            ->pluck('studentid')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * ── Class Conflicts ─────────────────────────────────────────────
+     * A student should belong to ONE class per session. Moving a student
+     * (e.g. Science → Art) used to update only one term's row, leaving the
+     * other terms in the old class, so the student showed up in both
+     * class lists. These two endpoints find and repair those students.
+     */
+
+    /**
+     * Students enrolled in more than one class in a session.
+     * Optional class_id narrows to conflicts that involve that class.
+     */
+    public function getClassConflicts(Request $request)
+    {
+        try {
+            $request->validate([
+                'session_id' => 'required|exists:schoolsession,id',
+                'class_id'   => 'nullable|exists:schoolclass,id',
+            ]);
+            $sessionId = $request->session_id;
+
+            // Every (student, class) pair in this session from both enrolment tables
+            $sc = DB::table('studentclass')
+                ->where('sessionid', $sessionId)
+                ->select('studentId as student_id', 'schoolclassid as class_id', 'termid as term_id', 'updated_at', DB::raw("'class' as src"));
+            $ct = DB::table('student_current_term')
+                ->where('sessionId', $sessionId)
+                ->select('studentId as student_id', 'schoolclassId as class_id', 'termId as term_id', 'updated_at', DB::raw("'term' as src"));
+            $rows = $sc->unionAll($ct)->get();
+
+            $conflicted = $rows->groupBy('student_id')
+                ->filter(fn ($r) => $r->pluck('class_id')->unique()->count() > 1);
+
+            if ($request->filled('class_id')) {
+                $conflicted = $conflicted->filter(
+                    fn ($r) => $r->pluck('class_id')->contains(fn ($c) => (int) $c === (int) $request->class_id)
+                );
+            }
+
+            if ($conflicted->isEmpty()) {
+                return response()->json(['success' => true, 'students' => []]);
+            }
+
+            $studentIds = $conflicted->keys()->all();
+            $students   = Student::whereIn('id', $studentIds)
+                ->get(['id', 'admissionNo', 'firstname', 'lastname', 'othername'])
+                ->keyBy('id');
+
+            $classNames = Schoolclass::leftJoin('schoolarm', 'schoolarm.id', '=', 'schoolclass.arm')
+                ->selectRaw("schoolclass.id, TRIM(CONCAT(schoolclass.schoolclass, ' ', COALESCE(schoolarm.arm, ''))) as name")
+                ->pluck('name', 'id');
+
+            $termNames = Schoolterm::pluck('term', 'id');
+
+            // Subject registrations per student per class this session
+            $subjectCounts = DB::table('subjectRegistrationStatus as srs')
+                ->join('subjectclass', 'subjectclass.id', '=', 'srs.subjectclassid')
+                ->where('srs.sessionid', $sessionId)
+                ->whereIn('srs.studentid', $studentIds)
+                ->select('srs.studentid', 'subjectclass.schoolclassid', DB::raw('COUNT(DISTINCT subjectclass.subjectid) as cnt'))
+                ->groupBy('srs.studentid', 'subjectclass.schoolclassid')
+                ->get()
+                ->groupBy('studentid');
+
+            $result = $conflicted->map(function ($r, $studentId) use ($students, $classNames, $termNames, $subjectCounts) {
+                $student = $students->get($studentId);
+                $subs    = ($subjectCounts->get($studentId) ?? collect())->pluck('cnt', 'schoolclassid');
+
+                $classes = $r->groupBy('class_id')->map(function ($cr, $classId) use ($classNames, $termNames, $subs) {
+                    $terms = fn ($src) => $cr->where('src', $src)->pluck('term_id')->unique()->sort()
+                        ->map(fn ($t) => $termNames[$t] ?? "Term {$t}")->values();
+                    return [
+                        'class_id'          => (int) $classId,
+                        'class_name'        => $classNames[$classId] ?? "Class #{$classId}",
+                        'class_terms'       => $terms('class'),
+                        'current_terms'     => $terms('term'),
+                        'subjects'          => (int) ($subs[$classId] ?? 0),
+                        'latest_term'       => (int) $cr->max('term_id'),
+                        'last_updated'      => (string) $cr->max('updated_at'),
+                    ];
+                })->values();
+
+                // Suggest the class of the most recent term; ties go to the most recently edited row
+                $suggested = $classes->sortByDesc(fn ($c) => sprintf('%03d|%s', $c['latest_term'], $c['last_updated']))->first();
+
+                return [
+                    'student_id'      => (int) $studentId,
+                    'admissionNo'     => $student->admissionNo ?? 'N/A',
+                    'fullname'        => $student ? trim("{$student->lastname} {$student->firstname} {$student->othername}") : "Student #{$studentId}",
+                    'classes'         => $classes,
+                    'suggested_class' => $suggested['class_id'] ?? null,
+                ];
+            })->sortBy('fullname', SORT_NATURAL | SORT_FLAG_CASE)->values();
+
+            return response()->json(['success' => true, 'students' => $result]);
+        } catch (\Exception $e) {
+            Log::error('getClassConflicts: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Put each student in ONE class for the whole session: every term's
+     * studentclass / student_current_term / promotionStatus row is moved
+     * to the chosen class and duplicate rows for the same term are removed.
+     * Subject registrations and scores are NOT touched here.
+     */
+    public function resolveClassConflicts(Request $request)
+    {
+        $request->validate([
+            'session_id'            => 'required|exists:schoolsession,id',
+            'items'                 => 'required|array|min:1',
+            'items.*.student_id'    => 'required|exists:studentRegistration,id',
+            'items.*.keep_class_id' => 'required|exists:schoolclass,id',
+        ]);
+        $sessionId = (int) $request->session_id;
+        $fixed = 0;
+        $failed = [];
+
+        foreach ($request->items as $item) {
+            $studentId = (int) $item['student_id'];
+            $keep      = (int) $item['keep_class_id'];
+
+            try {
+                DB::transaction(function () use ($studentId, $keep, $sessionId) {
+                    // studentclass: one row per term, all in the kept class
+                    $rows = Studentclass::where('studentId', $studentId)
+                        ->where('sessionid', $sessionId)
+                        ->orderByRaw('schoolclassid = ? DESC', [$keep])   // prefer a row already in the kept class
+                        ->orderByDesc('id')
+                        ->get();
+                    foreach ($rows->groupBy('termid') as $termRows) {
+                        $first = $termRows->shift();
+                        if ((int) $first->schoolclassid !== $keep) {
+                            // by id, so only this one row changes
+                            Studentclass::where('id', $first->id)->update(['schoolclassid' => $keep]);
+                        }
+                        Studentclass::whereIn('id', $termRows->pluck('id'))->delete();
+                    }
+
+                    // student_current_term is unique per student+term+session — just move it
+                    StudentCurrentTerm::where('studentId', $studentId)
+                        ->where('sessionId', $sessionId)
+                        ->where('schoolclassId', '!=', $keep)
+                        ->update(['schoolclassId' => $keep]);
+
+                    // promotionStatus: same treatment as studentclass
+                    $pRows = PromotionStatus::where('studentId', $studentId)
+                        ->where('sessionid', $sessionId)
+                        ->orderByRaw('schoolclassid = ? DESC', [$keep])
+                        ->orderByDesc('id')
+                        ->get();
+                    foreach ($pRows->groupBy('termid') as $termRows) {
+                        $first = $termRows->shift();
+                        if ((int) $first->schoolclassid !== $keep) {
+                            PromotionStatus::where('id', $first->id)->update(['schoolclassid' => $keep]);
+                        }
+                        PromotionStatus::whereIn('id', $termRows->pluck('id'))->delete();
+                    }
+                });
+
+                Log::info('Class conflict resolved', [
+                    'student_id' => $studentId, 'kept_class' => $keep,
+                    'session_id' => $sessionId, 'by' => auth()->id(),
+                ]);
+                $fixed++;
+            } catch (\Throwable $e) {
+                Log::error("resolveClassConflicts student {$studentId}: " . $e->getMessage());
+                $failed[] = $studentId;
+            }
+        }
+
+        return response()->json([
+            'success' => empty($failed),
+            'message' => "Fixed {$fixed} student(s)." . ($failed ? ' Failed: ' . count($failed) . '.' : ''),
+            'fixed'   => $fixed,
+            'failed'  => $failed,
+        ]);
     }
 }

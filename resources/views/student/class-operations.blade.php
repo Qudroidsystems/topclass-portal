@@ -99,6 +99,9 @@
         <button type="button" class="btn btn-outline-secondary" id="navExam" onclick="switchSection('exam')">
             <i class="ri-file-list-3-line me-1"></i>Exam Attendance Sheet
         </button>
+        <button type="button" class="btn btn-outline-secondary" id="navConflict" onclick="switchSection('conflict')">
+            <i class="ri-error-warning-line me-1"></i>Students in Two Classes
+        </button>
     </div>
 
     {{-- ══════════════════════════════════════════════════════════════
@@ -462,6 +465,86 @@
         </form>
     </div>
 
+    {{-- ══════════════════════════════════════════════════════════════
+         SECTION 4 — STUDENTS IN TWO CLASSES
+         ══════════════════════════════════════════════════════════════ --}}
+    <div id="sectionConflict" class="d-none">
+
+        <div class="alert alert-warning small mb-3">
+            Lists students who are enrolled in <strong>more than one class</strong> in a session (for example, moved
+            from a Science class to an Art class but still showing in Science). Choose the correct class and click
+            <strong>Fix selected</strong> — the student is moved into that class for every term of the session and the
+            duplicate entries are removed. Subject registrations and scores are not changed; unregister any wrong-class
+            subjects from the Subject Registration page.
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-lg-12">
+                <div class="filter-card p-3">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold mb-1">Session</label>
+                            <select class="form-control" id="conflictSession">
+                                <option value="">Select Session</option>
+                                @foreach ($schoolsessions as $session)
+                                    <option value="{{ $session->id }}">{{ $session->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold mb-1">Class <small class="text-muted">(optional)</small></label>
+                            <select class="form-control" id="conflictClass">
+                                <option value="">All classes</option>
+                                @foreach ($schoolclasses as $class)
+                                    <option value="{{ $class->id }}">{{ $class->class_display }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="button" class="btn btn-primary w-100" id="loadConflictBtn" style="background:var(--ss-primary);border-color:var(--ss-primary);">
+                                <i class="ri-search-line me-1"></i>Find Students in Two Classes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="conflictCard" class="card border-0 shadow-sm d-none">
+            <div class="card-header ss-card-header d-flex align-items-center flex-wrap gap-2 py-3">
+                <div class="flex-grow-1">
+                    <h5 class="mb-0"><i class="ri-error-warning-line me-2"></i>Students in more than one class
+                        <span class="badge bg-white text-primary ms-1" id="conflictCount">0</span>
+                    </h5>
+                </div>
+                <button type="button" class="btn btn-warning" style="color:#111827;" onclick="ClassConflictManager.resolve()">
+                    <i class="ri-check-double-line me-1"></i>Fix selected
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height:560px;overflow:auto;">
+                    <table class="table align-middle mb-0" id="conflictTable">
+                        <thead>
+                            <tr>
+                                <th style="width:44px;"><div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="conflictCheckAll" checked></div></th>
+                                <th>Admission No</th>
+                                <th>Student</th>
+                                <th>Enrolled in</th>
+                                <th style="min-width:200px;">Correct class</th>
+                            </tr>
+                        </thead>
+                        <tbody id="conflictTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="empty-note" id="conflictEmptyNote">
+            <i class="ri-error-warning-line"></i>
+            Select a session, then click "Find Students in Two Classes".
+        </div>
+    </div>
+
     {{-- ══ ASSIGN / UPDATE TERM MODAL ══════════════════════════════════ --}}
     <div class="modal fade" id="assignTermModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered">
@@ -597,6 +680,7 @@
             roster:  ['sectionRoster',  'navRoster'],
             termreg: ['sectionTermReg', 'navTermReg'],
             exam:    ['sectionExam',    'navExam'],
+            conflict: ['sectionConflict', 'navConflict'],
         };
         Object.entries(map).forEach(([key, [secId, navId]]) => {
             const on  = key === section;
@@ -964,6 +1048,8 @@
        ══════════════════════════════════════════════════════════════ */
     const ExamAttendanceManager = {
         filters: null,
+        subjects: [],      // subjects for the class, each with its registered student_ids
+        allStudents: [],   // every student registered in the class/term/session
 
         async load() {
             const classId   = document.getElementById('examClass').value;
@@ -988,8 +1074,9 @@
 
                 if (!stuRes.data.success) { showToast(stuRes.data.message || 'Failed to load students.', 'danger'); return; }
 
+                this.allStudents = stuRes.data.students || [];
                 this.renderSubjects(subRes.data.subjects || []);
-                this.renderStudents(stuRes.data.students || []);
+                this.applySubjectFilter();
 
                 document.getElementById('examCard').classList.remove('d-none');
                 document.getElementById('examEmptyNote').classList.add('d-none');
@@ -1003,10 +1090,11 @@
         },
 
         renderSubjects(subjects) {
+            this.subjects = subjects;
             const sel = document.getElementById('examSubjectTeacher');
             let html = '<option value="">Select Subject &amp; Teacher</option>';
             html += subjects.map(s =>
-                `<option value="${s.id}">${escapeHtml(s.subject)} — ${escapeHtml(s.teacher)}</option>`).join('');
+                `<option value="${s.id}">${escapeHtml(s.subject)} — ${escapeHtml(s.teacher)} (${(s.student_ids || []).length} registered)</option>`).join('');
             html += '<option value="manual">Other — enter manually…</option>';
             sel.innerHTML = html;
             this.toggleManual();
@@ -1017,7 +1105,23 @@
             document.querySelectorAll('.exam-manual').forEach(el => el.classList.toggle('d-none', !manual));
         },
 
-        renderStudents(students) {
+        // Show only students registered for the chosen subject.
+        // No subject / "Other — enter manually" shows the whole class.
+        applySubjectFilter() {
+            const st = document.getElementById('examSubjectTeacher').value;
+            const subject = this.subjects.find(s => String(s.id) === st);
+            if (!subject) {
+                this.renderStudents(this.allStudents);
+                return;
+            }
+            const allowed = new Set((subject.student_ids || []).map(String));
+            this.renderStudents(
+                this.allStudents.filter(s => allowed.has(String(s.student_id))),
+                'No student in this class is registered for ' + subject.subject + '.'
+            );
+        },
+
+        renderStudents(students, emptyMessage = 'No students registered for this class/term/session.') {
             // fullname is "Lastname Firstname Othername", so a plain sort gives alphabetical order
             const sorted = [...students].sort((a, b) =>
                 (a.fullname || '').localeCompare(b.fullname || '', undefined, { sensitivity: 'base' }));
@@ -1027,7 +1131,7 @@
 
             const tbody = document.getElementById('examTableBody');
             if (!sorted.length) {
-                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No students registered for this class/term/session.</td></tr>';
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">${escapeHtml(emptyMessage)}</td></tr>`;
                 this.updateCount();
                 return;
             }
@@ -1094,12 +1198,115 @@
     window.ExamAttendanceManager = ExamAttendanceManager;
 
     /* ══════════════════════════════════════════════════════════════
+       SECTION 4 — STUDENTS IN TWO CLASSES
+       ══════════════════════════════════════════════════════════════ */
+    const ClassConflictManager = {
+        sessionId: null,
+
+        async load() {
+            const sessionId = document.getElementById('conflictSession').value;
+            const classId   = document.getElementById('conflictClass').value;
+            if (!sessionId) { showToast('Please select a session.', 'warning'); return; }
+            this.sessionId = sessionId;
+
+            const btn = document.getElementById('loadConflictBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="ri-loader-4-line"></i> Searching…';
+            try {
+                const res = await axios.get('/students/class-conflicts', { params: { session_id: sessionId, class_id: classId } });
+                if (!res.data.success) { showToast(res.data.message || 'Failed to load.', 'danger'); return; }
+                this.render(res.data.students || []);
+                document.getElementById('conflictCard').classList.remove('d-none');
+                document.getElementById('conflictEmptyNote').classList.add('d-none');
+            } catch (err) {
+                console.error('[class-operations] conflict load failed', err);
+                showToast(err.response?.data?.message || 'Error loading data.', 'danger');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="ri-search-line me-1"></i>Find Students in Two Classes';
+            }
+        },
+
+        render(students) {
+            document.getElementById('conflictCount').textContent = students.length;
+            document.getElementById('conflictCheckAll').checked = true;
+            const tbody = document.getElementById('conflictTableBody');
+
+            if (!students.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-success py-4"><i class="ri-checkbox-circle-line me-1"></i>No student is enrolled in more than one class for this selection.</td></tr>';
+                return;
+            }
+
+            const termsText = (c) => {
+                const parts = [];
+                if (c.class_terms.length)   parts.push('class list: ' + c.class_terms.join(', '));
+                if (c.current_terms.length) parts.push('term reg.: ' + c.current_terms.join(', '));
+                return parts.join(' · ');
+            };
+
+            tbody.innerHTML = students.map(s => `
+                <tr data-student="${s.student_id}">
+                    <td><div class="form-check mb-0"><input class="form-check-input conflict-checkbox" type="checkbox" value="${s.student_id}" checked></div></td>
+                    <td>${escapeHtml(s.admissionNo)}</td>
+                    <td class="fw-semibold">${escapeHtml(s.fullname)}</td>
+                    <td>${s.classes.map(c => `
+                        <div class="mb-1">
+                            <span class="badge bg-light text-dark border">${escapeHtml(c.class_name)}</span>
+                            <small class="text-muted ms-1">${escapeHtml(termsText(c))}</small>
+                            ${c.subjects ? `<small class="text-danger ms-1">${c.subjects} subject(s) registered</small>` : ''}
+                        </div>`).join('')}
+                    </td>
+                    <td>
+                        <select class="form-control form-control-sm conflict-keep">
+                            ${s.classes.map(c => `<option value="${c.class_id}" ${c.class_id === s.suggested_class ? 'selected' : ''}>${escapeHtml(c.class_name)}</option>`).join('')}
+                        </select>
+                    </td>
+                </tr>`).join('');
+        },
+
+        async resolve() {
+            const items = Array.from(document.querySelectorAll('.conflict-checkbox:checked')).map(cb => {
+                const row = cb.closest('tr');
+                return { student_id: cb.value, keep_class_id: row.querySelector('.conflict-keep').value };
+            });
+            if (!items.length) { showToast('Select at least one student.', 'warning'); return; }
+
+            const ok = await Swal.fire({
+                title: 'Fix ' + items.length + ' student(s)?',
+                html: 'Each student will be placed in the class you chose for <b>every term of this session</b>, and their entries in the other class will be removed. Subject registrations and scores are not changed.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, fix them',
+            });
+            if (!ok.isConfirmed) return;
+
+            try {
+                const res = await axios.post('/students/class-conflicts/resolve', { session_id: this.sessionId, items });
+                showToast(res.data.message, res.data.success ? 'success' : 'warning');
+                this.load();
+            } catch (err) {
+                console.error('[class-operations] conflict resolve failed', err);
+                showToast(err.response?.data?.message || 'Error fixing students.', 'danger');
+            }
+        },
+    };
+
+    window.ClassConflictManager = ClassConflictManager;
+
+    /* ══════════════════════════════════════════════════════════════
        EVENT BINDINGS
        ══════════════════════════════════════════════════════════════ */
     document.getElementById('loadRosterBtn')?.addEventListener('click', () => RosterManager.loadRoster());
     document.getElementById('loadTermRegBtn')?.addEventListener('click', () => TermRegistrationManager.loadRegistrations());
     document.getElementById('loadExamBtn')?.addEventListener('click', () => ExamAttendanceManager.load());
-    document.getElementById('examSubjectTeacher')?.addEventListener('change', () => ExamAttendanceManager.toggleManual());
+    document.getElementById('loadConflictBtn')?.addEventListener('click', () => ClassConflictManager.load());
+    document.getElementById('conflictCheckAll')?.addEventListener('change', function () {
+        document.querySelectorAll('.conflict-checkbox').forEach(cb => cb.checked = this.checked);
+    });
+    document.getElementById('examSubjectTeacher')?.addEventListener('change', () => {
+        ExamAttendanceManager.toggleManual();
+        ExamAttendanceManager.applySubjectFilter();
+    });
 
     document.getElementById('rosterCheckAll')?.addEventListener('change', function () {
         document.querySelectorAll('.roster-checkbox').forEach(cb => cb.checked = this.checked);

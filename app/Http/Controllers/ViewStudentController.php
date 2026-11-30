@@ -223,8 +223,10 @@ class ViewStudentController extends Controller
                 'gender' => $validated['gender'],
             ]);
 
+            // Look up the student's row for this term/session WITHOUT the class,
+            // otherwise changing the class creates a second row and the student
+            // ends up listed in two classes.
             $studentClass = Studentclass::where('studentId', $id)
-                ->where('schoolclassid', $validated['schoolclassid'])
                 ->where('termid', $validated['termid'])
                 ->where('sessionid', $validated['sessionid'])
                 ->first();
