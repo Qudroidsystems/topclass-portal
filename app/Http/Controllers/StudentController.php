@@ -185,7 +185,7 @@ class StudentController extends Controller
             if ($status !== 'all' && !empty($status)) {
                 if (in_array($status, ['1', '2'])) {
                     $idQuery->where('studentRegistration.statusId', $status);
-                } elseif (in_array($status, array_merge(['Active', 'Inactive'], Student::EXIT_STATUSES), true)) {
+                } elseif (in_array($status, array_merge(Student::ON_ROLL_STATUSES, Student::EXIT_STATUSES), true)) {
                     $idQuery->where('studentRegistration.student_status', $status);
                 }
             }
@@ -434,7 +434,7 @@ class StudentController extends Controller
                 'termid'             => 'required|exists:schoolterm,id',
                 'sessionid'          => 'required|exists:schoolsession,id',
                 'statusId'           => 'required|in:1,2',
-                'student_status'     => 'required|in:Active,Inactive',
+                'student_status'     => ['required', \Illuminate\Validation\Rule::in(Student::ON_ROLL_STATUSES)],
                 'father_title'       => 'nullable|in:Mr,Dr,Prof',
                 'mother_title'       => 'nullable|in:Mrs,Dr,Prof',
                 'father_name'        => 'nullable|string|max:255',
@@ -917,7 +917,7 @@ public function update(Request $request, $id): JsonResponse
             'sessionid'          => 'required|exists:schoolsession,id',
             'statusId'           => 'required|in:1,2',
             // Not required: a former student's edit form has no Active/Inactive choice.
-            'student_status'     => 'nullable|in:Active,Inactive',
+            'student_status'     => ['nullable', \Illuminate\Validation\Rule::in(Student::ON_ROLL_STATUSES)],
             'father_title'       => 'nullable|in:Mr,Dr,Prof',
             'mother_title'       => 'nullable|in:Mrs,Dr,Prof',
             'father_name'        => 'nullable|string|max:255',
@@ -1615,7 +1615,7 @@ public function getBatchImportProgress(Request $request)
                 'class_id'               => 'nullable|exists:schoolclass,id',
                 'term_id'                => 'nullable|exists:schoolterm,id',
                 'session_id'             => 'nullable|exists:schoolsession,id',
-                'status'                 => 'nullable|in:1,2,Active,Inactive',
+                'status'                 => ['nullable', Rule::in(array_merge(['1', '2'], Student::ON_ROLL_STATUSES, Student::EXIT_STATUSES))],
                 'columns'                => 'required|string',
                 'columns_order'          => 'nullable|string',
                 'format'                 => 'required|in:pdf,excel',

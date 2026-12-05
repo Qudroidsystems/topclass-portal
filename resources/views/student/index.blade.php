@@ -1097,21 +1097,32 @@ use Spatie\Permission\Models\Role;
                         </div>
 
                         <!-- Bulk Actions -->
-                        @can('Delete student')
+                        @canany(['Update student', 'Delete student'])
                         <div class="dropdown">
                             <button class="btn btn-light dropdown-toggle" type="button" id="bulkActionsDropdown"
                                     data-bs-toggle="dropdown" aria-expanded="false" disabled>
                                 <i class="fas fa-cog me-2"></i>Actions
                             </button>
                             <ul class="dropdown-menu" aria-labelledby="bulkActionsDropdown">
+                                @can('Update student')
+                                <li><h6 class="dropdown-header">Set activity status</h6></li>
+                                <li><a class="dropdown-item" href="javascript:void(0);" onclick="studentBulkStatus('Active')"><i class="fas fa-check-circle text-success me-2"></i>Active</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0);" onclick="studentBulkStatus('Inactive')"><i class="fas fa-pause-circle text-secondary me-2"></i>Inactive</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0);" onclick="studentBulkStatus('Suspended')"><i class="fas fa-ban text-danger me-2"></i>Suspended</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0);" onclick="studentBulkStatus('On Leave')"><i class="fas fa-plane text-info me-2"></i>On Leave</a></li>
+                                <li><a class="dropdown-item text-danger" href="javascript:void(0);" onclick="studentMarkAsLeft()"><i class="fas fa-door-open me-2"></i>Left the school&hellip;</a></li>
+                                @endcan
+                                @can('Delete student')
+                                <li><hr class="dropdown-divider"></li>
                                 <li>
                                     <a class="dropdown-item text-danger" href="javascript:void(0);" id="deleteMultipleBtn">
                                         <i class="fas fa-trash me-2"></i>Delete Selected
                                     </a>
                                 </li>
+                                @endcan
                             </ul>
                         </div>
-                        @endcan
+                        @endcanany
 
                         <!-- Add Student Button -->
                         @can('Create student')
@@ -1470,10 +1481,14 @@ use Spatie\Permission\Models\Role;
                                             <option value="2">New Students</option>
                                             <option value="Active">Active</option>
                                             <option value="Inactive">Inactive</option>
+                                            <option value="Suspended">Suspended</option>
+                                            <option value="On Leave">On Leave</option>
                                             <option value="Left">Left</option>
+                                            <option value="Withdrawn">Withdrawn</option>
                                             <option value="Transferred">Transferred</option>
                                             <option value="Graduated">Graduated</option>
                                             <option value="Expelled">Expelled</option>
+                                            <option value="Deceased">Deceased</option>
                                         </select>
                                     </div>
                                     <div class="col-lg-3 col-sm-6">
@@ -1797,7 +1812,7 @@ use Spatie\Permission\Models\Role;
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label">Student Activity Status <span class="text-danger">*</span></label>
-                                                <div class="d-flex gap-3">
+                                                <div class="d-flex flex-wrap gap-3">
                                                     <div class="form-check">
                                                         <input class="form-check-input" type="radio" name="student_status" id="statusActive" value="Active" required>
                                                         <label class="form-check-label" for="statusActive">
@@ -1808,6 +1823,18 @@ use Spatie\Permission\Models\Role;
                                                         <input class="form-check-input" type="radio" name="student_status" id="statusInactive" value="Inactive" required>
                                                         <label class="form-check-label" for="statusInactive">
                                                             <i class="fas fa-pause-circle text-warning me-1"></i>Inactive
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="student_status" id="statusSuspended" value="Suspended" required>
+                                                        <label class="form-check-label" for="statusSuspended">
+                                                            <i class="fas fa-ban text-danger me-1"></i>Suspended
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="student_status" id="statusOnLeave" value="On Leave" required>
+                                                        <label class="form-check-label" for="statusOnLeave">
+                                                            <i class="fas fa-plane text-info me-1"></i>On Leave
                                                         </label>
                                                     </div>
                                                 </div>
@@ -2322,7 +2349,7 @@ use Spatie\Permission\Models\Role;
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label">Student Activity Status <span class="text-danger">*</span></label>
-                                                <div class="d-flex gap-3">
+                                                <div class="d-flex flex-wrap gap-3">
                                                     <div class="form-check">
                                                         <input class="form-check-input" type="radio" name="student_status" id="editStatusActive" value="Active" required>
                                                         <label class="form-check-label" for="editStatusActive">
@@ -2335,6 +2362,22 @@ use Spatie\Permission\Models\Role;
                                                             <i class="fas fa-pause-circle text-warning me-1"></i>Inactive
                                                         </label>
                                                     </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="student_status" id="editStatusSuspended" value="Suspended" required>
+                                                        <label class="form-check-label" for="editStatusSuspended">
+                                                            <i class="fas fa-ban text-danger me-1"></i>Suspended
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="student_status" id="editStatusOnLeave" value="On Leave" required>
+                                                        <label class="form-check-label" for="editStatusOnLeave">
+                                                            <i class="fas fa-plane text-info me-1"></i>On Leave
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="form-text" id="editStatusLeaverNote">
+                                                    Has this student left the school (withdrawn, transferred, graduated, expelled, deceased)?
+                                                    <a href="javascript:void(0);" onclick="studentMarkAsLeft([document.getElementById('editStudentId').value])">Record leaving&hellip;</a>
                                                 </div>
                                             </div>
                                             <div class="mb-3">
@@ -3341,6 +3384,8 @@ use Spatie\Permission\Models\Role;
 <!-- Include required libraries -->
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+@include('student.partials.exit-modal')
+
 <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 
 <script>
@@ -4314,18 +4359,14 @@ use Spatie\Permission\Models\Role;
 
             // Activity Status. A former student (Left, Transferred, ...) has
             // neither option; they are reactivated from Former Students.
-            const isFormer = ['Left','Transferred','Graduated','Expelled'].includes(student.student_status);
-            ['editStatusActive','editStatusInactive'].forEach(id => {
-                const r = document.getElementById(id);
-                r.checked = false;
+            const isFormer = @json(\App\Models\Student::EXIT_STATUSES).includes(student.student_status);
+            document.querySelectorAll('#editStudentForm input[name="student_status"]').forEach(r => {
+                r.checked  = !isFormer && r.value === student.student_status;
                 r.required = !isFormer;
                 r.disabled = isFormer;
             });
-            if (student.student_status === 'Active') {
-                document.getElementById('editStatusActive').checked = true;
-            } else if (student.student_status === 'Inactive') {
-                document.getElementById('editStatusInactive').checked = true;
-            }
+            const leaverNote = document.getElementById('editStatusLeaverNote');
+            if (leaverNote) leaverNote.style.display = isFormer ? 'none' : '';
 
             // Student Category
             const categorySelect = document.getElementById('editStudentCategory');
@@ -4915,9 +4956,13 @@ use Spatie\Permission\Models\Role;
                 // Status badge
                 const statusBadge = student.student_status === 'Active'
                     ? '<span class="badge bg-success bg-gradient px-2 py-1 rounded-pill"><span class="status-dot active"></span>Active</span>'
-                    : ['Left','Transferred','Graduated','Expelled'].includes(student.student_status)
+                    : @json(\App\Models\Student::EXIT_STATUSES).includes(student.student_status)
                         ? `<span class="badge bg-danger bg-gradient px-2 py-1 rounded-pill">${student.student_status}</span>`
-                        : '<span class="badge bg-secondary bg-gradient px-2 py-1 rounded-pill"><span class="status-dot inactive"></span>Inactive</span>';
+                        : student.student_status === 'Suspended'
+                            ? '<span class="badge bg-danger-subtle text-danger px-2 py-1 rounded-pill"><i class="fas fa-ban me-1"></i>Suspended</span>'
+                            : student.student_status === 'On Leave'
+                                ? '<span class="badge bg-info-subtle text-info px-2 py-1 rounded-pill"><i class="fas fa-plane me-1"></i>On Leave</span>'
+                                : '<span class="badge bg-secondary bg-gradient px-2 py-1 rounded-pill"><span class="status-dot inactive"></span>Inactive</span>';
 
                 // Type badge (New/Old)
                 const typeBadge = student.statusId == 2
@@ -5116,7 +5161,15 @@ use Spatie\Permission\Models\Role;
                 badges += `<span class="status-badge status-inactive">
                             <i class="fas fa-pause-circle"></i> Inactive
                         </span>`;
-            } else if (['Left','Transferred','Graduated','Expelled'].includes(student.student_status)) {
+            } else if (student.student_status === 'Suspended') {
+                badges += `<span class="status-badge status-inactive text-danger">
+                            <i class="fas fa-ban"></i> Suspended
+                        </span>`;
+            } else if (student.student_status === 'On Leave') {
+                badges += `<span class="status-badge status-inactive text-info">
+                            <i class="fas fa-plane"></i> On Leave
+                        </span>`;
+            } else if (@json(\App\Models\Student::EXIT_STATUSES).includes(student.student_status)) {
                 badges += `<span class="status-badge status-inactive text-danger">
                             <i class="fas fa-door-open"></i> ${student.student_status}
                         </span>`;
@@ -5421,6 +5474,51 @@ use Spatie\Permission\Models\Role;
                     Utils.showError(error.userMessage || 'Failed to delete student.');
                 }
             }
+        },
+
+        // Bulk activity status for students still on the roll (Active,
+        // Inactive, Suspended, On Leave). Same endpoint as Class & Term Operations.
+        async bulkSetStatus(value) {
+            const selectedIds = SelectionManager.getSelectedStudentIds();
+            if (selectedIds.length === 0) {
+                Utils.showError('Please select at least one student.', 'No Selection');
+                return;
+            }
+            const confirmed = await Utils.showConfirm(
+                `Set ${selectedIds.length} student(s) to "${value}"?`,
+                'Their activity status will be changed.',
+                'Yes, update'
+            );
+            if (!confirmed) return;
+            try {
+                const { data } = await axios.post('/students/bulk-update-status', {
+                    student_ids: selectedIds, update_type: 'activity_status', value: value,
+                });
+                if (!data.success) throw new Error(data.message);
+                selectedIds.forEach(id => AppState.cache.students.delete(id.toString()));
+                await this.fetchStudents();
+                SelectionManager.clearAllSelections();
+                Utils.showSuccess(data.message);
+            } catch (error) {
+                Utils.showError(Utils.extractErrorMessage(error, error.message || 'Failed to update status.'));
+            }
+        },
+
+        // Leaving the school (Left, Withdrawn, Transferred, ...) goes through the
+        // shared "Record Leaving" modal so class enrolments are handled properly.
+        markAsLeft(ids) {
+            const selectedIds = (ids && ids.length) ? ids : SelectionManager.getSelectedStudentIds();
+            if (!selectedIds.length || !selectedIds[0]) {
+                Utils.showError('Please select at least one student.', 'No Selection');
+                return;
+            }
+            const editModal = bootstrap.Modal.getInstance(document.getElementById('editStudentModal'));
+            if (editModal) editModal.hide();
+            openStudentExitModal(selectedIds, async () => {
+                selectedIds.forEach(id => AppState.cache.students.delete(id.toString()));
+                await this.fetchStudents();
+                SelectionManager.clearAllSelections();
+            });
         },
 
         async deleteMultiple() {
@@ -6188,6 +6286,8 @@ use Spatie\Permission\Models\Role;
     };
     window.generateReport = () => ReportManager.generateReport();
     window.getSelectedStudentIds = () => SelectionManager.getSelectedStudentIds();
+    window.studentBulkStatus = (value) => StudentManager.bulkSetStatus(value);
+    window.studentMarkAsLeft = (ids) => StudentManager.markAsLeft(ids);
     window.refreshTermHistory = () => {
         if (ViewModalManager.currentStudentId) {
             ViewModalManager.fetchStudentTermInfo(ViewModalManager.currentStudentId);

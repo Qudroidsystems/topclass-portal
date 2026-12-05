@@ -23,10 +23,12 @@
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Status</label>
                     <select class="form-select" id="studentExitStatus">
-                        <option value="Left">Left / Withdrawn</option>
+                        <option value="Left">Left</option>
+                        <option value="Withdrawn">Withdrawn by parent</option>
                         <option value="Transferred">Transferred to another school</option>
                         <option value="Graduated">Graduated</option>
                         <option value="Expelled">Expelled</option>
+                        <option value="Deceased">Deceased</option>
                     </select>
                 </div>
                 <div class="row g-2 mb-3">

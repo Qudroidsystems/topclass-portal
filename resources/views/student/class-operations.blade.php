@@ -39,6 +39,8 @@
 }
 .status-pill.active    { background: #dcfce7; color: var(--ss-success); }
 .status-pill.inactive  { background: #f3f4f6; color: var(--ss-muted); }
+.status-pill.suspended { background: #fee2e2; color: #b91c1c; }
+.status-pill.onleave   { background: #e0f2fe; color: #0369a1; }
 .status-pill.new       { background: #fef3c7; color: var(--ss-warning); }
 .status-pill.old       { background: #e0e7ff; color: var(--ss-info); }
 .status-pill.current   { background: #dcfce7; color: var(--ss-success); }
@@ -161,7 +163,7 @@
                 <div class="stat-card text-center h-100">
                     <div class="stat-icon">⏸️</div>
                     <div class="stat-value" style="color:var(--ss-muted);" id="statInactive">0</div>
-                    <div class="stat-label">Inactive</div>
+                    <div class="stat-label">Not Active</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
@@ -186,6 +188,10 @@
                         <ul class="dropdown-menu">
                             <li><a class="dropdown-item" href="#" onclick="RosterManager.bulkUpdateStatus('activity_status','Active')"><i class="ri-checkbox-circle-line text-success me-2"></i>Set Active</a></li>
                             <li><a class="dropdown-item" href="#" onclick="RosterManager.bulkUpdateStatus('activity_status','Inactive')"><i class="ri-pause-circle-line text-secondary me-2"></i>Set Inactive</a></li>
+                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="RosterManager.bulkUpdateStatus('activity_status','Suspended')"><i class="ri-forbid-line text-danger me-2"></i>Set Suspended</a></li>
+                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="RosterManager.bulkUpdateStatus('activity_status','On Leave')"><i class="ri-plane-line text-info me-2"></i>Set On Leave</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="javascript:void(0)" onclick="RosterManager.markAsLeft()"><i class="ri-door-open-line me-2"></i>Left the school&hellip;</a></li>
                         </ul>
                     </div>
                     <div class="btn-group">
@@ -611,6 +617,8 @@
      axios, the script below throws a ReferenceError on line 1 and every
      feature on this page silently fails.
      ══════════════════════════════════════════════════════════════════ --}}
+@include('student.partials.exit-modal')
+
 <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -781,9 +789,11 @@
 
             tbody.innerHTML = students.map(s => {
                 const initials = (s.firstname?.charAt(0) || '') + (s.lastname?.charAt(0) || '');
-                const activityPill = s.student_status === 'Active'
-                    ? '<span class="status-pill active"><i class="ri-checkbox-circle-line"></i>Active</span>'
-                    : '<span class="status-pill inactive"><i class="ri-pause-circle-line"></i>Inactive</span>';
+                const activityPill = {
+                    'Active':    '<span class="status-pill active"><i class="ri-checkbox-circle-line"></i>Active</span>',
+                    'Suspended': '<span class="status-pill suspended"><i class="ri-forbid-line"></i>Suspended</span>',
+                    'On Leave':  '<span class="status-pill onleave"><i class="ri-plane-line"></i>On Leave</span>',
+                }[s.student_status] || '<span class="status-pill inactive"><i class="ri-pause-circle-line"></i>' + escapeHtml(s.student_status || 'Inactive') + '</span>';
                 const typePill = s.statusId == 2
                     ? '<span class="status-pill new"><i class="ri-star-line"></i>New</span>'
                     : '<span class="status-pill old"><i class="ri-history-line"></i>Old</span>';
@@ -819,6 +829,15 @@
             const hasSelection = this.getSelectedIds().length > 0;
             btn.disabled = !hasSelection;
             btn.title = hasSelection ? '' : 'Select at least one student to enable this';
+        },
+
+        // Leaving the school goes through the shared "Record Leaving" modal
+        // (student.partials.exit-modal), which asks for the term they leave
+        // from and removes them from class lists from that point on.
+        markAsLeft() {
+            const ids = this.getSelectedIds();
+            if (!ids.length) { showToast('Select at least one student first.', 'warning'); return; }
+            openStudentExitModal(ids, () => this.loadRoster());
         },
 
         async bulkUpdateStatus(updateType, value) {

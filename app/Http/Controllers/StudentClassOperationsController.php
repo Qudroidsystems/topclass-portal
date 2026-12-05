@@ -177,7 +177,7 @@ class StudentClassOperationsController extends Controller
                 'stats'    => [
                     'total'        => $processedStudents->count(),
                     'active'       => $processedStudents->where('student_status','Active')->count(),
-                    'inactive'     => $processedStudents->where('student_status','Inactive')->count(),
+                    'inactive'     => $processedStudents->where('student_status','!=','Active')->count(),
                     'old_students' => $processedStudents->where('statusId',1)->count(),
                     'new_students' => $processedStudents->where('statusId',2)->count(),
                 ],
@@ -203,7 +203,11 @@ class StudentClassOperationsController extends Controller
 
             $updated = 0;
             if ($request->update_type === 'activity_status') {
-                if (!in_array($request->value, ['Active','Inactive'])) throw new \Exception('Invalid activity status value.');
+                if (!in_array($request->value, Student::ON_ROLL_STATUSES, true)) throw new \Exception('Invalid activity status value.');
+                // Leavers (Left, Transferred, ...) are changed through Former
+                // Students > Reactivate, which also restores their enrolments.
+                $leavers = Student::whereIn('id', $request->student_ids)->whereIn('student_status', Student::EXIT_STATUSES)->count();
+                if ($leavers) throw new \Exception("{$leavers} of the selected students have left the school. Reactivate them from Former Students instead.");
                 $updated = Student::whereIn('id', $request->student_ids)->update(['student_status'=>$request->value]);
             } else {
                 if (!in_array($request->value, ['old','new'])) throw new \Exception('Invalid student type value.');

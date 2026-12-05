@@ -21,7 +21,12 @@ class Student extends Model
     // Statuses meaning the student is no longer in the school. A student with
     // one of these is dropped from class lists, promotion and score entry from
     // their exit session/term onwards (see StudentExitService).
-    public const EXIT_STATUSES = ['Left', 'Transferred', 'Graduated', 'Expelled'];
+    public const EXIT_STATUSES = ['Left', 'Withdrawn', 'Transferred', 'Graduated', 'Expelled', 'Deceased'];
+
+    // Statuses for a student who is still on the school roll. Only 'Active'
+    // counts as attending; the others are set from Class & Term Operations,
+    // the Students list or the edit form and can be changed back at any time.
+    public const ON_ROLL_STATUSES = ['Active', 'Inactive', 'Suspended', 'On Leave'];
 
     public static function isExitStatus(?string $status): bool
     {

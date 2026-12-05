@@ -578,7 +578,7 @@
 ═══════════════════════════════════════════════════════════ --}}
 @if($leavers['available'] ?? false)
 @php
-    $lvColors = ['Left'=>'#dc2626','Transferred'=>'#d97706','Graduated'=>'#059669','Expelled'=>'#7c3aed'];
+    $lvColors = ['Left'=>'#dc2626','Withdrawn'=>'#e11d48','Transferred'=>'#d97706','Graduated'=>'#059669','Expelled'=>'#7c3aed','Deceased'=>'#475569'];
     $lvFormer = Route::has('students.former');
 @endphp
 <div class="row g-3 mb-4">
