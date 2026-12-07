@@ -72,7 +72,7 @@ class SubjectVettingController extends Controller
     {
         try {
             $query = SubjectVetting::query()
-                ->leftJoin('subjectclass', 'subject_vettings.subjectclassid', '=', 'subjectclass.id')
+                ->leftJoin('subjectclass', 'subject_vettings.subjectclassId', '=', 'subjectclass.id')
                 ->leftJoin('schoolclass', 'subjectclass.schoolclassid', '=', 'schoolclass.id')
                 ->leftJoin('schoolarm', 'schoolarm.id', '=', 'schoolclass.arm')
                 ->leftJoin('subjectteacher', 'subjectteacher.id', '=', 'subjectclass.subjectteacherid')
@@ -442,7 +442,7 @@ class SubjectVettingController extends Controller
             $userId          = $request->input('userid');
             $termIds         = $request->input('termid', []);
             $sessionId       = $request->input('sessionid');
-            $subjectClassIds = array_unique($request->input('subjectclassid', []));
+            $subjectClassIds = array_values(array_unique($request->input('subjectclassid', [])));
 
             // Staff cannot vet their own subject-class
             $subjectClassTeachers = Subjectclass::whereIn('subjectclass.id', $subjectClassIds)
@@ -455,10 +455,10 @@ class SubjectVettingController extends Controller
             }
 
             // Prevent duplicate vetting assignment for same subject-class/term/session
-            $existing = SubjectVetting::whereIn('subjectclassid', $subjectClassIds)
+            $existing = SubjectVetting::whereIn('subjectclassId', $subjectClassIds)
                 ->whereIn('termid', $termIds)
                 ->where('sessionid', $sessionId)
-                ->pluck('subjectclassid')
+                ->pluck('subjectclassId')
                 ->toArray();
 
             if (!empty($existing)) {
@@ -474,7 +474,7 @@ class SubjectVettingController extends Controller
                 foreach ($subjectClassIds as $subjectClassId) {
                     $created[] = SubjectVetting::create([
                         'userid'         => $userId,
-                        'subjectclassid' => $subjectClassId,
+                        'subjectclassId' => $subjectClassId,   // matches $fillable
                         'termid'         => $termId,
                         'sessionid'      => $sessionId,
                         'status'         => 'pending',
@@ -529,7 +529,7 @@ class SubjectVettingController extends Controller
                 return response()->json(['success' => false, 'message' => 'The selected staff member cannot vet their own subject-class assignment.'], 422);
             }
 
-            $existing = SubjectVetting::where('subjectclassid', $subjectClassId)
+            $existing = SubjectVetting::where('subjectclassId', $subjectClassId)
                 ->where('termid', $termId)
                 ->where('sessionid', $sessionId)
                 ->where('id', '!=', $id)
@@ -546,7 +546,7 @@ class SubjectVettingController extends Controller
 
             $vetting->update([
                 'userid'         => $userId,
-                'subjectclassid' => $subjectClassId,
+                'subjectclassId' => $subjectClassId,   // matches $fillable
                 'termid'         => $termId,
                 'sessionid'      => $sessionId,
                 'status'         => $status,
@@ -577,11 +577,7 @@ class SubjectVettingController extends Controller
             }
 
             DB::transaction(function () use ($vetting) {
-                Broadsheets::where('vettedby', $vetting->userid)
-                    ->where('subjectclass_id', $vetting->subjectclassid)
-                    ->where('term_id', $vetting->termid)
-                    ->update(['vettedby' => null, 'vettedstatus' => null]);
-
+                $this->clearBroadsheetVetting($vetting);
                 $vetting->delete();
             });
 
@@ -604,10 +600,7 @@ class SubjectVettingController extends Controller
             DB::transaction(function () use ($ids) {
                 $vettings = SubjectVetting::whereIn('id', $ids)->get();
                 foreach ($vettings as $v) {
-                    Broadsheets::where('vettedby', $v->userid)
-                        ->where('subjectclass_id', $v->subjectclassid)
-                        ->where('term_id', $v->termid)
-                        ->update(['vettedby' => null, 'vettedstatus' => null]);
+                    $this->clearBroadsheetVetting($v);
                 }
                 SubjectVetting::whereIn('id', $ids)->delete();
             });
@@ -626,6 +619,23 @@ class SubjectVettingController extends Controller
     // =========================================================================
     // HELPERS
     // =========================================================================
+
+    /**
+     * Clear vetting fields on related broadsheets.
+     * Skipped when the vetting has no subject-class, so a NULL value can never
+     * match (and wipe) unrelated broadsheet rows.
+     */
+    private function clearBroadsheetVetting(SubjectVetting $vetting): void
+    {
+        if (empty($vetting->subjectclassId)) {
+            return;
+        }
+
+        Broadsheets::where('vettedby', $vetting->userid)
+            ->where('subjectclass_id', $vetting->subjectclassId)
+            ->where('term_id', $vetting->termid)
+            ->update(['vettedby' => null, 'vettedstatus' => null]);
+    }
 
     private function cleanUtf8String($string)
     {
