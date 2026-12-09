@@ -173,18 +173,38 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
     background:linear-gradient(to right,#f8fafc,#f0fdf9);
     border-radius:var(--cb-radius) var(--cb-radius) 0 0;
 }
-.cb-table-scroll { overflow-x:auto; overflow-y:visible; }
-.cb-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+/* The table scrolls inside its own box (both ways) so the header row and the
+   student columns can stay frozen, like "freeze panes" in a spreadsheet. */
+.cb-table-scroll {
+    overflow:auto; max-height:calc(100vh - var(--tb-header-height, 70px) - 150px); min-height:320px;
+    overscroll-behavior-x:contain;
+}
+.cb-table { width:100%; border-collapse:separate; border-spacing:0; font-size:12.5px; }
 .cb-table thead th {
     background:var(--cb-navy); color:#fff; padding:11px 14px;
     font-weight:600; font-size:11.5px; white-space:nowrap;
     text-align:center; border-right:1px solid rgba(255,255,255,.08);
-    position:sticky; top:0; z-index:2;
+    position:sticky; top:0; z-index:3;
 }
 .cb-table thead th.col-name-hdr { text-align:left; }
-.cb-table tbody td { padding:10px 14px; vertical-align:middle; border-bottom:1px solid var(--cb-border); }
+.cb-table tbody td { padding:10px 14px; vertical-align:middle; border-bottom:1px solid var(--cb-border); background:#fff; }
 .cb-table tbody td.td-name { text-align:left; }
-.cb-table tbody tr { transition:all .25s ease; animation:rowSlide .4s ease both; }
+
+/* ── Frozen columns: # and Student ── */
+.cb-table .cb-sticky-sn,
+.cb-table .cb-sticky-name { position:sticky; z-index:2; }
+.cb-table .cb-sticky-sn   { left:0; width:50px; min-width:50px; max-width:50px; }
+.cb-table .cb-sticky-name { left:50px; min-width:230px; max-width:260px; border-right:2px solid var(--cb-border); }
+.cb-table thead th.cb-sticky-sn,
+.cb-table thead th.cb-sticky-name { z-index:5; }
+.cb-table thead th.cb-sticky-name { border-right:2px solid rgba(255,255,255,.25); }
+.cb-table-scroll.is-scrolled-x .cb-sticky-name { box-shadow:6px 0 10px -4px rgba(15,35,66,.18); }
+.cb-table tbody td.cb-sticky-name .student-name-text { white-space:normal; line-height:1.25; }
+.cb-table tbody tr.cb-row-active td { background:#ecfeff; }
+.cb-table tbody tr.cb-row-active td.cb-sticky-name { box-shadow:inset 3px 0 0 var(--cb-teal); }
+.cb-pos-mini { display:inline-block; font-size:10px; font-weight:700; color:var(--cb-navy); background:#eef2ff; border-radius:10px; padding:0 6px; margin-left:4px; }
+
+.cb-table tbody tr { transition:all .25s ease; animation:rowSlide .4s ease backwards; }
 .cb-table tbody tr:nth-child(1){animation-delay:.05s}
 .cb-table tbody tr:nth-child(2){animation-delay:.08s}
 .cb-table tbody tr:nth-child(3){animation-delay:.11s}
@@ -292,6 +312,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
     margin-top:3px; transition:all .3s ease;
 }
 .ac-idle    { background:#f1f5f9; color:#94a3b8; }
+.autosave-chip:empty { display:none; }
 .ac-saving  { background:#fef3c7; color:#92400e; animation:pulse .9s ease-in-out infinite; }
 .ac-saved   { background:#dcfce7; color:#15803d; }
 .ac-err     { background:#ffe4e6; color:#be123c; }
@@ -322,6 +343,103 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
     font-size:11px; font-weight:700; color:var(--cb-navy);
     text-transform:uppercase; letter-spacing:.4px;
     margin-bottom:6px; display:block;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   RESPONSIVE SWITCH: table on wide screens, student cards on phones/tablets
+   ═══════════════════════════════════════════════════════════════════ */
+.mobile-only { display:none; }
+@media (min-width: 992px) {
+    .mob-hint { display:none; }
+}
+@media (max-width: 991.98px) {
+    .desktop-only { display:none !important; }
+    .mobile-only  { display:block; }
+    .desk-hint, .col-toggle-panel .toggle-chips, .col-toggle-panel h6 { display:none !important; }
+    .col-toggle-panel { padding:12px 14px; }
+    .cb-toast { left:12px; right:12px; min-width:0; bottom:96px; }
+    /* every comment autosaves on phones, so the save bar sits at the end
+       of the list instead of covering a third of the screen */
+    .save-bar { position:static !important; padding:12px; gap:8px; }
+    .save-bar .btn-print { display:none; }
+    .save-bar .btn-save-all { padding:9px 18px; font-size:13px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MOBILE STUDENT CARDS (inline comment entry, no modals)
+   ═══════════════════════════════════════════════════════════════════ */
+.cb-mobile-list { padding:12px; }
+.cb-student-card {
+    background:#fff; border:1px solid var(--cb-border); border-radius:12px;
+    margin-bottom:16px; box-shadow:var(--cb-shadow);
+}
+.cb-student-card.is-active { border-color:var(--cb-teal); box-shadow:0 0 0 2px rgba(13,148,136,.25), var(--cb-shadow); }
+.mcard-head {
+    position:sticky; top:var(--tb-header-height, 70px); z-index:6;
+    display:flex; gap:10px; align-items:center; padding:10px 12px;
+    background:linear-gradient(135deg,var(--cb-navy),#1e4a7e); color:#fff;
+    border-radius:12px 12px 0 0;
+}
+.mcard-head .cb-avatar { width:42px; height:42px; border-color:rgba(255,255,255,.45); }
+.mcard-head .mcard-who { flex:1; min-width:0; }
+.mcard-name { font-weight:700; font-size:14px; line-height:1.2; color:#fff; overflow-wrap:anywhere; }
+.mcard-meta { font-size:11px; color:rgba(255,255,255,.78); margin-top:2px; }
+.mcard-sn { font-size:10px; font-weight:700; background:rgba(255,255,255,.16); border-radius:8px; padding:1px 7px; margin-right:4px; }
+.mcard-head .pos-badge { width:36px; height:36px; font-size:12px; flex-shrink:0; }
+.mcard-head .autosave-chip { margin-top:4px; }
+.mcard-body { padding:12px; }
+.mcard-scores { margin-bottom:14px; border:1px solid var(--cb-border); border-radius:10px; background:var(--cb-surface); }
+.mcard-scores > summary {
+    list-style:none; cursor:pointer; padding:10px 12px; font-size:12px; font-weight:700; color:var(--cb-navy);
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+}
+.mcard-scores > summary::-webkit-details-marker { display:none; }
+.mcard-scores > summary .chev { transition:transform .2s ease; }
+.mcard-scores[open] > summary .chev { transform:rotate(180deg); }
+.mcard-scores-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; padding:0 10px 10px; }
+.mfield { margin-bottom:16px; }
+.mfield-label {
+    display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 8px;
+    font-size:12px; font-weight:700; color:var(--cb-navy); margin-bottom:6px;
+}
+.mfield-for { font-size:11px; font-weight:600; color:var(--cb-teal); }
+.mob-comment {
+    width:100%; min-height:88px; resize:vertical; display:block;
+    border:1.5px solid var(--cb-border); border-radius:10px; padding:10px 12px;
+    font-size:16px; line-height:1.45; font-family:'DM Sans',sans-serif; background:#fff;
+    transition:border-color .2s ease, box-shadow .2s ease;
+}
+.mob-comment:focus { border-color:var(--cb-teal); outline:none; box-shadow:0 0 0 3px rgba(13,148,136,.15); }
+.mob-absence { font-size:16px !important; width:110px !important; }
+.mfield-tools { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+.mtool-btn {
+    border:1.5px solid var(--cb-border); background:#fff; color:var(--cb-navy);
+    border-radius:16px; padding:5px 12px; font-size:12px; font-weight:600; font-family:inherit;
+    display:inline-flex; align-items:center; gap:4px;
+}
+.mtool-btn:active { background:#f0fdf9; border-color:var(--cb-teal); }
+.mtool-btn.mtool-tpl { color:var(--cb-teal); border-color:rgba(13,148,136,.4); }
+.mob-past { margin-top:8px; }
+.mob-past:empty { display:none; }
+.mcard-foot {
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    border-top:1px solid var(--cb-border); padding:10px 12px;
+}
+.mnext-btn {
+    border:none; background:var(--cb-teal); color:#fff; border-radius:10px;
+    padding:8px 14px; font-size:13px; font-weight:700; font-family:inherit;
+    display:inline-flex; align-items:center; gap:6px; max-width:70%;
+}
+.mnext-btn span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cb-no-match { display:none; text-align:center; color:var(--cb-muted); padding:24px 12px; font-size:13px; }
+
+/* Template picker becomes a bottom sheet on phones */
+.tpl-for { display:block; font-size:11px; font-weight:600; opacity:.85; margin-top:2px; }
+@media (max-width: 575.98px) {
+    #tplPicker {
+        left:8px !important; right:8px !important; width:auto !important;
+        top:auto !important; bottom:8px !important; max-height:72vh !important;
+    }
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -528,7 +646,8 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
     .cb-card-header { background:#f8fafc !important; padding:10px 14px !important; border-radius:0 !important; }
     .cb-card-header h5 { font-size:12px !important; }
 
-    .cb-table-scroll { overflow:visible !important; }
+    .cb-table-scroll { overflow:visible !important; max-height:none !important; }
+    .cb-table .cb-sticky-sn, .cb-table .cb-sticky-name { position:static !important; box-shadow:none !important; }
     .cb-table { font-size:9px !important; }
     .cb-table thead th { background:var(--cb-navy) !important; color:#fff !important; font-size:8px !important; padding:6px 8px !important; position:static !important; }
     .cb-table tbody td { padding:5px 8px !important; }
@@ -685,7 +804,11 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
         <span class="toggle-chip active" data-colkey="activities"><i class="ri-football-line"></i> Remark on Activities</span>
         <span class="toggle-chip active" data-colkey="absence"><i class="ri-calendar-close-line"></i> Absences</span>
     </div>
-    <p class="mt-2 mb-0" style="font-size:11px;color:var(--cb-muted);">
+    <p class="mb-0 mob-hint" style="font-size:12px;color:var(--cb-muted);">
+        <i class="ri-information-line me-1"></i>
+        Type comments straight into each student's card. Changes save automatically. The student's name stays pinned at the top of their card while you scroll.
+    </p>
+    <p class="mt-2 mb-0 desk-hint" style="font-size:11px;color:var(--cb-muted);">
         <i class="ri-information-line me-1"></i>
         Click any comment field to open the rich editor with templates &amp; past history.
         <span class="ms-3"><i class="ri-magic-line me-1" style="color:var(--cb-teal);"></i>Use the <strong>✦ Templates</strong> button inside comments for quick-fill suggestions.</span>
@@ -717,7 +840,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
 <div id="tplBackdrop"></div>
 <div id="tplPicker">
     <div class="tpl-hdr">
-        <span><i class="ri-magic-line me-1"></i> ✦ Comment Templates</span>
+        <span><i class="ri-magic-line me-1"></i> ✦ Comment Templates<small class="tpl-for" id="tplForName"></small></span>
         <button type="button" class="tpl-close" id="tplCloseBtn">&times;</button>
     </div>
     <div class="tpl-search-wrap">
@@ -771,8 +894,8 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
             <table class="cb-table">
                 <thead>
                     <tr>
-                        <th style="width:50px; text-align:center;">#</th>
-                        <th class="col-name-hdr" style="min-width:220px;">Student</th>
+                        <th class="cb-sticky-sn" style="text-align:center;">#</th>
+                        <th class="col-name-hdr cb-sticky-name">Student</th>
                         <th class="cbcol-position" style="width:80px; text-align:center;">Position</th>
                         @foreach ($subjects as $subject)
                             <th class="cbcol-scores" style="min-width:120px; text-align:center;">{{ $subject->subject }}</th>
@@ -812,6 +935,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
                         <tr class="cb-student-row {{ $hasComment ? 'row-has-comment' : 'row-no-comment' }}"
                             data-student-id="{{ $sid }}"
                             data-student-name="{{ $fullName }}"
+                            data-first-name="{{ $student->fname ?? '' }}"
                             data-student-adm="{{ $student->admissionNo }}"
                             data-student-img="{{ $imgUrl }}"
                             data-student-analytics='@json($an)'
@@ -819,10 +943,10 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
                             data-searchkey="{{ strtolower($fullName . ' ' . $student->admissionNo) }}">
 
                             {{-- SN --}}
-                            <td style="text-align:center; font-weight:600; font-size:13px;">{{ $index + 1 }}</td>
+                            <td class="cb-sticky-sn" style="text-align:center; font-weight:600; font-size:13px;">{{ $index + 1 }}</td>
 
-                            {{-- Student Name --}}
-                            <td class="td-name">
+                            {{-- Student Name (frozen while scrolling sideways) --}}
+                            <td class="td-name cb-sticky-name">
                                 <div class="student-name-cell">
                                     @if($imgUrl)
                                         <div class="cb-avatar cb-avatar-trigger"
@@ -843,9 +967,9 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
                                     @endif
                                     <div>
                                         <div class="student-name-text">{{ $fullName }}</div>
-                                        <div class="student-adm">{{ $student->admissionNo }} · {{ $student->gender ?? '' }}</div>
-                                        <span class="comment-status-dot {{ $hasComment ? 'dot-saved' : 'dot-unsaved' }}" id="status-{{ $sid }}">{{ $hasComment ? '✓ Commented' : '○ No comment' }}</span>
-                                        <span class="autosave-chip ac-idle" id="autosave-{{ $sid }}"></span>
+                                        <div class="student-adm">{{ $student->admissionNo }} · {{ $student->gender ?? '' }}@if($pos)<span class="cb-pos-mini" title="Position ({{ $gradeBasis === 'total' ? 'Term' : 'Cum' }})">{{ $pos }}{{ $pos % 100 >= 11 && $pos % 100 <= 13 ? 'th' : ([1 => 'st', 2 => 'nd', 3 => 'rd'][$pos % 10] ?? 'th') }}</span>@endif</div>
+                                        <span class="comment-status-dot {{ $hasComment ? 'dot-saved' : 'dot-unsaved' }}" data-status-sid="{{ $sid }}" id="status-{{ $sid }}">{{ $hasComment ? '✓ Commented' : '○ No comment' }}</span>
+                                        <span class="autosave-chip ac-idle" data-autosave-sid="{{ $sid }}" id="autosave-{{ $sid }}"></span>
                                     </div>
                                 </div>
                             </td>
@@ -999,8 +1123,9 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
             </table>
         </div>
 
-        {{-- ══ MOBILE CARDS ══ --}}
-        <div class="mobile-only" style="padding:16px;">
+        {{-- ══ MOBILE CARDS (phones / tablets): inline comment entry, no modals ══ --}}
+        <div class="mobile-only cb-mobile-list" id="cbMobileList">
+            @php $cbStudentList = $students->values(); @endphp
             @foreach ($students as $index => $student)
                 @php
                     $sid = $student->id;
@@ -1008,87 +1133,109 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
                     $hasPic = !empty($student->picture) && $student->picture !== 'unnamed.jpg';
                     $imgUrl = $hasPic ? asset('storage/student_avatars/' . basename($student->picture)) : null;
                     $fullName = trim(($student->lastname ?? '') . ' ' . ($student->fname ?? '') . ' ' . ($student->othername ?? ''));
+                    $firstName = trim($student->fname ?? '') ?: $fullName;
                     $profile = $personalityProfiles->where('studentid', $sid)->first();
                     $an = $studentAnalytics[$sid] ?? [];
                     $pos = $positionMap[$sid] ?? 0;
                     $posClass = $pos === 1 ? 'pos-1' : ($pos === 2 ? 'pos-2' : ($pos === 3 ? 'pos-3' : 'pos-other'));
-                    $teacherComment = $profile ? $profile->classteachercomment : '';
-                    $guidanceComment = $profile ? $profile->guidancescomment : '';
-                    $activitiesComment = $profile ? $profile->remark_on_other_activities : '';
+                    $hasComment = $profile && !empty(trim($profile->classteachercomment ?? ''));
+                    $mobPct = $gradeBasis === 'total' ? ($an['term_percentage'] ?? 0) : ($an['cum_percentage'] ?? 0);
+                    $mobFields = [
+                        'teacher'    => ["Teacher's comment",    'ri-chat-quote-line',    $profile ? $profile->classteachercomment : ''],
+                        'guidance'   => ["Counselor's comment",  'ri-mental-health-line', $profile ? $profile->guidancescomment : ''],
+                        'activities' => ['Remark on activities', 'ri-football-line',      $profile ? $profile->remark_on_other_activities : ''],
+                    ];
+                    $nextStudent = $cbStudentList[$index + 1] ?? null;
+                    $nextName = $nextStudent ? trim(($nextStudent->lastname ?? '') . ' ' . ($nextStudent->fname ?? '')) : null;
                 @endphp
-                <div class="cb-student-card" data-student-id="{{ $sid }}" data-searchkey="{{ strtolower($fullName . ' ' . $student->admissionNo) }}">
-                    <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px;">
+                <div class="cb-student-card" id="mcard-{{ $sid }}" data-student-id="{{ $sid }}" data-student-name="{{ $fullName }}" data-first-name="{{ $firstName }}" data-searchkey="{{ strtolower($fullName . ' ' . $student->admissionNo) }}">
+                    <div class="mcard-head">
                         @if($imgUrl)
-                            <div class="cb-avatar" style="width:48px;height:48px;">
-                                <img src="{{ $imgUrl }}" alt="{{ $fullName }}" style="width:100%;height:100%;object-fit:cover;">
+                            <div class="cb-avatar cb-avatar-trigger" data-img="{{ $imgUrl }}" data-name="{{ $fullName }}" data-adm="{{ $student->admissionNo }}"
+                                 data-class="{{ $schoolclass ? $schoolclass->schoolclass . ' ' . $schoolclass->arm : '' }}" data-gender="{{ $student->gender ?? '' }}">
+                                <img src="{{ $imgUrl }}" alt="{{ $fullName }}" loading="lazy"
+                                     onerror="var p=this.closest('.cb-avatar');p.classList.add('cb-avatar-initials');p.textContent='{{ $initials }}'">
                             </div>
                         @else
-                            <div class="cb-avatar cb-avatar-initials" style="width:48px;height:48px;font-size:16px;">{{ $initials }}</div>
+                            <div class="cb-avatar cb-avatar-initials">{{ $initials }}</div>
                         @endif
-                        <div style="flex:1;">
-                            <div style="font-weight:700;font-size:14px;color:var(--cb-navy);">{{ $fullName }}</div>
-                            <div style="font-size:11px;color:var(--cb-muted);">{{ $student->admissionNo }}</div>
+                        <div class="mcard-who">
+                            <div class="mcard-name">{{ $fullName }}</div>
+                            <div class="mcard-meta"><span class="mcard-sn">#{{ $index + 1 }}</span>{{ $student->admissionNo }}@if(!empty($student->gender)) · {{ $student->gender }}@endif</div>
+                            <span class="comment-status-dot {{ $hasComment ? 'dot-saved' : 'dot-unsaved' }}" data-status-sid="{{ $sid }}">{{ $hasComment ? '✓ Commented' : '○ No comment' }}</span>
+                            <span class="autosave-chip ac-idle" data-autosave-sid="{{ $sid }}"></span>
                         </div>
-                        <div class="pos-badge {{ $posClass }}">{{ $pos }}</div>
+                        <div class="pos-badge {{ $posClass }}" title="Position">{{ $pos ?: '—' }}</div>
                     </div>
-                    <div style="padding:0;">
-                        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-bottom:14px;">
-                            @foreach ($subjects as $subject)
-                                @php
-                                    $tScore = $termScoreMap[$sid][$subject->subject] ?? 0;
-                                    $cScore = $cumScoreMap[$sid][$subject->subject]  ?? 0;
-                                    $displayScore = $gradeBasis === 'total' ? $tScore : $cScore;
-                                    if ($isSenior) {
-                                        $displayGrade = $displayScore >= 75 ? 'A1' : ($displayScore >= 70 ? 'B2' : ($displayScore >= 65 ? 'B3' : ($displayScore >= 60 ? 'C4' : ($displayScore >= 55 ? 'C5' : ($displayScore >= 50 ? 'C6' : ($displayScore >= 45 ? 'D7' : ($displayScore >= 40 ? 'E8' : ($displayScore > 0 ? 'F9' : '-'))))))));
-                                    } else {
-                                        $displayGrade = $displayScore >= 70 ? 'A' : ($displayScore >= 60 ? 'B' : ($displayScore >= 50 ? 'C' : ($displayScore >= 40 ? 'D' : ($displayScore > 0 ? 'F' : '-'))));
-                                    }
-                                    $displayColor = $displayScore < 40 ? 'score-red' : ($displayScore < 50 ? 'score-amber' : ($gradeBasis === 'total' ? 'score-green' : 'score-purple'));
-                                @endphp
-                                <div style="background:var(--cb-surface);border-radius:8px;padding:6px;text-align:center;border:1px solid var(--cb-border);">
-                                    <div style="font-size:9px;font-weight:700;color:var(--cb-muted);">{{ $subject->subject }}</div>
-                                    <div><span class="{{ $displayColor }}" style="font-weight:700;font-size:13px;">{{ $displayScore ? number_format($displayScore,1) : '—' }}</span></div>
-                                    <div><span class="grade-badge g-{{ strtolower($displayGrade) }}">{{ $displayGrade }}</span></div>
+
+                    <div class="mcard-body">
+                        <details class="mcard-scores">
+                            <summary>
+                                <span><i class="ri-bar-chart-line me-1" style="color:var(--cb-teal)"></i>Scores · {{ $an['subject_count'] ?? $subjects->count() }} subjects · {{ number_format($mobPct, 1) }}%</span>
+                                <i class="ri-arrow-down-s-line chev"></i>
+                            </summary>
+                            <div class="mcard-scores-grid">
+                                @foreach ($subjects as $subject)
+                                    @php
+                                        $tScore = $termScoreMap[$sid][$subject->subject] ?? 0;
+                                        $cScore = $cumScoreMap[$sid][$subject->subject]  ?? 0;
+                                        $displayScore = $gradeBasis === 'total' ? $tScore : $cScore;
+                                        if ($isSenior) {
+                                            $displayGrade = $displayScore >= 75 ? 'A1' : ($displayScore >= 70 ? 'B2' : ($displayScore >= 65 ? 'B3' : ($displayScore >= 60 ? 'C4' : ($displayScore >= 55 ? 'C5' : ($displayScore >= 50 ? 'C6' : ($displayScore >= 45 ? 'D7' : ($displayScore >= 40 ? 'E8' : ($displayScore > 0 ? 'F9' : '-'))))))));
+                                        } else {
+                                            $displayGrade = $displayScore >= 70 ? 'A' : ($displayScore >= 60 ? 'B' : ($displayScore >= 50 ? 'C' : ($displayScore >= 40 ? 'D' : ($displayScore > 0 ? 'F' : '-'))));
+                                        }
+                                        $displayColor = $displayScore < 40 ? 'score-red' : ($displayScore < 50 ? 'score-amber' : ($gradeBasis === 'total' ? 'score-green' : 'score-purple'));
+                                    @endphp
+                                    <div style="background:#fff;border-radius:8px;padding:6px;text-align:center;border:1px solid var(--cb-border);">
+                                        <div style="font-size:9px;font-weight:700;color:var(--cb-muted);">{{ $subject->subject }}</div>
+                                        <div><span class="{{ $displayColor }}" style="font-weight:700;font-size:13px;">{{ $displayScore ? number_format($displayScore,1) : '—' }}</span></div>
+                                        <div><span class="grade-badge g-{{ strtolower($displayGrade) }}">{{ $displayGrade }}</span></div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </details>
+
+                        @foreach ($mobFields as $fKey => $fMeta)
+                            @php [$fLabel, $fIcon, $fValue] = $fMeta; @endphp
+                            <div class="mfield">
+                                <label class="mfield-label" for="mob-{{ $fKey }}-{{ $sid }}">
+                                    <span><i class="{{ $fIcon }} me-1" style="color:var(--cb-teal)"></i>{{ $fLabel }}</span>
+                                    <span class="mfield-for">for {{ $firstName }}</span>
+                                </label>
+                                <textarea class="mob-comment" id="mob-{{ $fKey }}-{{ $sid }}" rows="3"
+                                          data-sid="{{ $sid }}" data-field="{{ $fKey }}"
+                                          placeholder="Write {{ strtolower($fLabel) }} for {{ $fullName }}…">{{ $fValue }}</textarea>
+                                <div class="mfield-tools">
+                                    <button type="button" class="mtool-btn mtool-tpl" data-sid="{{ $sid }}" data-field="{{ $fKey }}"><i class="ri-magic-line"></i> Templates</button>
+                                    <button type="button" class="mtool-btn mtool-past" data-sid="{{ $sid }}" data-field="{{ $fKey }}"><i class="ri-history-line"></i> Past comments</button>
                                 </div>
-                            @endforeach
-                        </div>
-                        <div class="comment-field-group">
-                            <label>Teacher's Comment</label>
-                            <div class="comment-display"
-                                 data-sid="{{ $sid }}" data-field="teacher"
-                                 onclick="openCommentModal('{{ $sid }}', 'teacher', '{{ addslashes($fullName) }}', '{{ $student->admissionNo }}', '{{ $imgUrl }}', {{ json_encode($an) }})"
-                                 style="padding:10px; background:#f8fafc; border-radius:8px; border:1px solid var(--cb-border);">
-                                {!! $teacherComment ? nl2br(e($teacherComment)) : '<span style="color:#94a3b8;">— Click to add comment —</span>' !!}
+                                <div class="mob-past" id="mobpast-{{ $fKey }}-{{ $sid }}"></div>
                             </div>
+                        @endforeach
+
+                        <div class="mfield" style="margin-bottom:0;">
+                            <label class="mfield-label" for="mob-absence-{{ $sid }}">
+                                <span><i class="ri-calendar-close-line me-1" style="color:var(--cb-teal)"></i>Times absent</span>
+                                <span class="mfield-for">for {{ $firstName }}</span>
+                            </label>
+                            <input type="number" class="cb-input mob-absence" id="mob-absence-{{ $sid }}"
+                                   data-sid="{{ $sid }}" data-field="absence" inputmode="numeric" min="0" placeholder="0"
+                                   value="{{ $profile ? $profile->no_of_times_school_absent : '' }}">
                         </div>
-                        <div class="comment-field-group">
-                            <label>Counselor's Comment</label>
-                            <div class="comment-display"
-                                 data-sid="{{ $sid }}" data-field="guidance"
-                                 onclick="openCommentModal('{{ $sid }}', 'guidance', '{{ addslashes($fullName) }}', '{{ $student->admissionNo }}', '{{ $imgUrl }}', {{ json_encode($an) }})"
-                                 style="padding:10px; background:#f8fafc; border-radius:8px; border:1px solid var(--cb-border);">
-                                {!! $guidanceComment ? nl2br(e($guidanceComment)) : '<span style="color:#94a3b8;">— Click to add comment —</span>' !!}
-                            </div>
-                        </div>
-                        <div class="comment-field-group">
-                            <label>Remark on Activities</label>
-                            <div class="comment-display"
-                                 data-sid="{{ $sid }}" data-field="activities"
-                                 onclick="openCommentModal('{{ $sid }}', 'activities', '{{ addslashes($fullName) }}', '{{ $student->admissionNo }}', '{{ $imgUrl }}', {{ json_encode($an) }})"
-                                 style="padding:10px; background:#f8fafc; border-radius:8px; border:1px solid var(--cb-border);">
-                                {!! $activitiesComment ? nl2br(e($activitiesComment)) : '<span style="color:#94a3b8;">— Click to add comment —</span>' !!}
-                            </div>
-                        </div>
-                        <div class="comment-field-group">
-                            <label>Times Absent</label>
-                            <input type="number" class="cb-input mob-absence"
-                                   data-sid="{{ $sid }}" data-field="absence"
-                                   value="{{ $profile ? $profile->no_of_times_school_absent : '' }}"
-                                   style="width:100px;">
-                        </div>
+                    </div>
+
+                    <div class="mcard-foot">
+                        <span style="font-size:11px;color:var(--cb-muted);">{{ $index + 1 }} of {{ $students->count() }}</span>
+                        @if($nextStudent)
+                            <button type="button" class="mnext-btn" data-next="{{ $nextStudent->id }}"><span>Next: {{ $nextName }}</span> <i class="ri-arrow-down-line"></i></button>
+                        @else
+                            <span style="font-size:12px;font-weight:700;color:var(--cb-teal);"><i class="ri-flag-line me-1"></i>Last student</span>
+                        @endif
                     </div>
                 </div>
             @endforeach
+            <div class="cb-no-match" id="cbMobileNoMatch">No student matches your search.</div>
         </div>
 
         {{-- ══ SAVE BAR ══ --}}
@@ -1240,6 +1387,9 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
     var currentModalField = null;
     var commentModal      = null;
     var pastCommentRegistry = [];
+    // Where templates / past comments get written: the modal textarea (desktop)
+    // or one of the inline textareas in the mobile student cards.
+    var commentTarget = { sid:null, field:null, el:null, inline:false };
 
     window.triggerPrint = function() { window.print(); };
 
@@ -1282,10 +1432,31 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
     }
 
     function setChipState(sid, state, text) {
-        var chip = document.getElementById('autosave-' + sid);
-        if (!chip) return;
-        chip.className = 'autosave-chip ' + state;
-        chip.textContent = text || '';
+        document.querySelectorAll('[data-autosave-sid="' + sid + '"]').forEach(function(chip) {
+            chip.className = 'autosave-chip ' + state;
+            chip.textContent = text || '';
+        });
+    }
+
+    function studentFirstName(sid) {
+        var el = document.querySelector('[data-student-id="' + sid + '"][data-first-name]');
+        var n = el ? (el.getAttribute('data-first-name') || '').trim() : '';
+        if (!n && el) n = (el.getAttribute('data-student-name') || '').trim();
+        return n || 'Student';
+    }
+
+    function studentFullName(sid) {
+        var el = document.querySelector('[data-student-id="' + sid + '"][data-student-name]');
+        return el ? el.getAttribute('data-student-name') : '';
+    }
+
+    // Write a value into whichever box is the current comment target.
+    function writeToTarget(value) {
+        var ta = commentTarget.el;
+        if (!ta) return;
+        ta.value = value;
+        if (commentTarget.inline) ta.dispatchEvent(new Event('input', { bubbles:true }));
+        ta.focus();
     }
 
     function refreshCommentDisplay(sid, field, value) {
@@ -1302,6 +1473,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
     }
 
     function autoSaveStudent(sid) {
+        if (debounceTimers[sid]) { clearTimeout(debounceTimers[sid]); delete debounceTimers[sid]; }
         var fd = new FormData();
         fd.append('_token', CSRF);
         fd.append('_method', 'PATCH');
@@ -1316,6 +1488,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
 
         fetch(SAVE_URL, {
             method:'POST',
+            keepalive:true,
             headers:{
                 'Accept':'application/json',
                 'X-Requested-With':'XMLHttpRequest',
@@ -1327,7 +1500,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
         .then(function(data){
             if (data.success){
                 setChipState(sid,'ac-saved','✓ Saved');
-                refreshCommentStatusForStudent(sid);
+                refreshCommentStatus();
                 setTimeout(function(){ setChipState(sid,'ac-idle',''); }, 3000);
             } else {
                 setChipState(sid,'ac-err','✗ Failed');
@@ -1338,16 +1511,21 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
 
     function scheduleAutosave(sid) {
         if (debounceTimers[sid]) clearTimeout(debounceTimers[sid]);
+        setChipState(sid, 'ac-idle', '✎ Unsaved…');
         debounceTimers[sid] = setTimeout(function(){ autoSaveStudent(sid); }, AUTOSAVE_DELAY);
+    }
+
+    // Save anything still waiting if the teacher leaves or switches app.
+    function flushPendingSaves() {
+        Object.keys(debounceTimers).forEach(function(sid){ autoSaveStudent(sid); });
     }
 
     function refreshCommentStatusForStudent(sid) {
         var hasVal = getCanonical(sid, 'teacher').trim() !== '';
-        var badge = document.getElementById('status-' + sid);
-        if (badge) {
+        document.querySelectorAll('[data-status-sid="' + sid + '"]').forEach(function(badge) {
             badge.textContent = hasVal ? '✓ Commented' : '○ No comment';
             badge.className = 'comment-status-dot ' + (hasVal ? 'dot-saved' : 'dot-unsaved');
-        }
+        });
     }
 
     function refreshCommentStatus() {
@@ -1381,6 +1559,8 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
     window.openCommentModal = function(sid, field, studentName, studentAdm, studentImg, analytics) {
         currentModalSid = sid;
         currentModalField = field;
+        commentTarget = { sid:sid, field:field, el:document.getElementById('modalTextarea'), inline:false };
+        setActiveRow(sid);
 
         if (!commentModal) {
             var modalElement = document.getElementById('cbCommentModal');
@@ -1420,7 +1600,8 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
 
         var labels = { teacher:"Teacher's Comment", guidance:"Counselor's Comment", activities:"Remark on Activities" };
         var icons  = { teacher:'ri-chat-quote-line', guidance:'ri-mental-health-line', activities:'ri-football-line' };
-        document.getElementById('modalCommentType').innerHTML = '<i class="' + (icons[field]||'ri-chat-3-line') + ' me-1" style="color:var(--cb-teal);"></i> ' + (labels[field] || field);
+        document.getElementById('modalCommentType').innerHTML = '<i class="' + (icons[field]||'ri-chat-3-line') + ' me-1" style="color:var(--cb-teal);"></i> ' + (labels[field] || field) + ' <span style="color:var(--cb-teal);font-weight:600;">for ' + esc(studentName) + '</span>';
+        document.getElementById('modalTextarea').setAttribute('placeholder', 'Write ' + (labels[field] || 'comment').toLowerCase() + ' for ' + studentName + '…');
         document.getElementById('modalTextarea').value = getCanonical(sid, field);
         document.getElementById('pastCommentsPanel').style.display = 'none';
         pastCommentRegistry = [];
@@ -1429,20 +1610,20 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
         commentModal.show();
     };
 
-    async function loadPastComments() {
-        if (!currentModalSid) return;
-        var listEl = document.getElementById('pastCommentsList');
+    // sid: student; listEl: where to render; panelEl: wrapper to reveal; countEl: optional badge
+    async function loadPastComments(sid, listEl, panelEl, countEl) {
+        if (!sid || !listEl) return;
         listEl.innerHTML = '<div class="text-center py-4"><i class="ri-loader-4-line spin" style="font-size:24px;color:var(--cb-teal);"></i><br><span class="text-muted mt-2 d-block">Loading past comments…</span></div>';
-        document.getElementById('pastCommentsPanel').style.display = 'block';
+        if (panelEl) panelEl.style.display = 'block';
         try {
-            var res = await fetch('/classbroadsheet/past-comments/' + currentModalSid, {
+            var res = await fetch('/classbroadsheet/past-comments/' + sid, {
                 headers:{ 'Accept':'application/json', 'X-Requested-With':'XMLHttpRequest' }
             });
             if (!res.ok) throw new Error('HTTP ' + res.status);
             var data = await res.json();
             if (data.success && data.data && data.data.length > 0) {
                 pastCommentRegistry = data.data.slice();
-                document.getElementById('pastCommentCount').textContent = pastCommentRegistry.length;
+                if (countEl) countEl.textContent = pastCommentRegistry.length;
                 var summaryHtml = '<div class="mb-3" style="background:#f1f5f9;border-radius:10px;padding:12px;"><div class="d-flex justify-content-between align-items-center flex-wrap gap-2"><span class="small fw-bold text-muted"><i class="ri-bar-chart-line"></i> Comment History</span><div class="d-flex gap-2 flex-wrap"><span class="badge" style="background:#0ea5e9;color:white;">Teacher: ' + (data.counts.classteacher||0) + '</span><span class="badge" style="background:#8b5cf6;color:white;">Guidance: ' + (data.counts.guidance||0) + '</span><span class="badge" style="background:#f59e0b;color:white;">Activities: ' + (data.counts.activities||0) + '</span><span class="badge" style="background:#1e293b;">Total: ' + data.counts.total + '</span></div></div></div>';
                 var commentsHtml = '<div>';
                 pastCommentRegistry.forEach(function(comment, idx) {
@@ -1469,7 +1650,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
                 listEl.innerHTML = summaryHtml + commentsHtml;
             } else {
                 pastCommentRegistry = [];
-                document.getElementById('pastCommentCount').textContent = '0';
+                if (countEl) countEl.textContent = '0';
                 listEl.innerHTML = '<div class="text-center py-5"><i class="ri-inbox-line" style="font-size:48px;color:#cbd5e1;"></i><p class="text-muted mt-2 mb-0">No past comments found for this student.</p></div>';
             }
         } catch(err) {
@@ -1481,13 +1662,36 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
     window.usePastComment = function(idx) {
         var comment = pastCommentRegistry[idx];
         if (!comment) { toast('Comment not found.', 'error'); return; }
-        var ta = document.getElementById('modalTextarea');
-        if (!ta) return;
-        ta.value = comment.comment_text;
-        ta.focus();
-        ta.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        toast('Past comment loaded — edit before saving.', 'success');
+        if (!commentTarget.el) return;
+        writeToTarget(comment.comment_text);
+        commentTarget.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (commentTarget.inline) {
+            closeMobilePast();
+            toast('Past comment loaded for ' + studentFirstName(commentTarget.sid) + ' and saved. Edit it if needed.', 'success');
+        } else {
+            toast('Past comment loaded — edit before saving.', 'success');
+        }
     };
+
+    function closeMobilePast() {
+        document.querySelectorAll('.mob-past').forEach(function(p){ p.innerHTML = ''; });
+    }
+
+    function openMobilePast(sid, field) {
+        var ta = document.getElementById('mob-' + field + '-' + sid);
+        var holder = document.getElementById('mobpast-' + field + '-' + sid);
+        if (!ta || !holder) return;
+        if (holder.innerHTML.trim() !== '') { holder.innerHTML = ''; return; } // tap again to close
+        closeMobilePast();
+        commentTarget = { sid:sid, field:field, el:ta, inline:true };
+        holder.innerHTML =
+            '<div style="border:1px solid var(--cb-border);border-radius:10px;padding:10px;background:var(--cb-surface);">' +
+            '<div class="d-flex justify-content-between align-items-center mb-2">' +
+            '<span style="font-size:12px;font-weight:700;color:var(--cb-navy);"><i class="ri-history-line me-1" style="color:var(--cb-teal)"></i>Past comments for ' + esc(studentFirstName(sid)) + '</span>' +
+            '<button type="button" class="btn-close btn-sm mob-past-close" aria-label="Close"></button></div>' +
+            '<div class="mob-past-list" style="max-height:320px;overflow-y:auto;"></div></div>';
+        loadPastComments(sid, holder.querySelector('.mob-past-list'), null, null);
+    }
 
     function saveCommentFromModal() {
         var newValue = document.getElementById('modalTextarea').value;
@@ -1662,19 +1866,16 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
 
     window.applyTemplate = function(idx) {
         var tpl = TEMPLATES[idx]; if (!tpl) return;
-        var ta = document.getElementById('modalTextarea'); if (!ta) return;
-        var sName = '';
-        if (currentModalSid) {
-            var row = document.querySelector('[data-student-id="' + currentModalSid + '"]');
-            if (row) sName = (row.getAttribute('data-student-name') || '').split(' ')[0] || 'Student';
-        }
-        ta.value = tpl.text.replace(/%%NAME%%/g, sName || 'Student');
-        ta.focus();
+        if (!commentTarget.el) return;
+        var sName = commentTarget.sid ? studentFirstName(commentTarget.sid) : 'Student';
         closeTplPicker();
-        toast('Template loaded — personalise before saving.', 'success');
+        writeToTarget(tpl.text.replace(/%%NAME%%/g, sName));
+        toast(commentTarget.inline ? 'Template added for ' + sName + '. Personalise it; it saves automatically.' : 'Template loaded — personalise before saving.', 'success');
     };
 
-    function openTplPicker() {
+    function openTplPicker(anchorEl) {
+        var forEl = document.getElementById('tplForName');
+        if (forEl) forEl.textContent = commentTarget.sid ? 'for ' + studentFullName(commentTarget.sid) : '';
         renderTemplates('', 'all');
         tplActiveCategory = 'all';
         document.querySelectorAll('.tpl-cat-btn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-cat') === 'all'); });
@@ -1684,7 +1885,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
         if (!picker) return;
         picker.classList.add('is-open');
         backdrop.style.display = 'block';
-        var btn = document.getElementById('btnOpenTemplates');
+        var btn = anchorEl || document.getElementById('btnOpenTemplates');
         if (btn) {
             var rect = btn.getBoundingClientRect();
             var pw = 380, ph = Math.min(420, window.innerHeight - 40);
@@ -1711,7 +1912,26 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
         if (!sid || !field) return;
         var val = inp.value;
         setCanonical(sid, field, val);
+        // keep the desktop table and the mobile card showing the same value
+        document.querySelectorAll('input[data-sid="' + sid + '"][data-field="' + field + '"], textarea[data-sid="' + sid + '"][data-field="' + field + '"]').forEach(function(other){
+            if (other !== inp && other.id !== 'modalTextarea') other.value = val;
+        });
+        if (field !== 'absence') {
+            refreshCommentDisplay(sid, field, val);
+            refreshCommentStatusForStudent(sid);
+        }
         scheduleAutosave(sid);
+    }
+
+    function setActiveRow(sid) {
+        document.querySelectorAll('.cb-student-row.cb-row-active').forEach(function(r){ r.classList.remove('cb-row-active'); });
+        var row = document.querySelector('.cb-student-row[data-student-id="' + sid + '"]');
+        if (row) row.classList.add('cb-row-active');
+    }
+
+    function setActiveCard(card) {
+        document.querySelectorAll('.cb-student-card.is-active').forEach(function(c){ if (c !== card) c.classList.remove('is-active'); });
+        if (card) card.classList.add('is-active');
     }
 
     document.addEventListener('DOMContentLoaded', function() {
@@ -1740,10 +1960,15 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
         if (searchEl) {
             searchEl.addEventListener('input', function() {
                 var q = this.value.toLowerCase().trim();
-                document.querySelectorAll('.cb-student-row').forEach(function(row) {
+                var cardsShown = 0;
+                document.querySelectorAll('.cb-student-row, .cb-student-card').forEach(function(row) {
                     if (!row) return;
-                    row.style.display = (!q || (row.getAttribute('data-searchkey') || '').toLowerCase().includes(q)) ? '' : 'none';
+                    var match = !q || (row.getAttribute('data-searchkey') || '').toLowerCase().includes(q);
+                    row.style.display = match ? '' : 'none';
+                    if (match && row.classList.contains('cb-student-card')) cardsShown++;
                 });
+                var noMatch = document.getElementById('cbMobileNoMatch');
+                if (noMatch) noMatch.style.display = cardsShown ? 'none' : 'block';
             });
         }
 
@@ -1813,17 +2038,69 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
             setTimeout(function(){ openGradePop(sid, name, btn); }, 16);
         });
 
-        // Absence inputs
-        document.querySelectorAll('.desk-absence, .mob-absence').forEach(function(inp){
+        // Absence inputs + inline mobile comment boxes (autosave as you type)
+        document.querySelectorAll('.desk-absence, .mob-absence, .mob-comment').forEach(function(inp){
             if (inp) inp.addEventListener('input', onInputChange);
         });
+
+        // Mobile cards: highlight the card being worked on, tools, next student
+        var mobileList = document.getElementById('cbMobileList');
+        if (mobileList) {
+            mobileList.addEventListener('focusin', function(e){
+                setActiveCard(e.target.closest('.cb-student-card'));
+            });
+            mobileList.addEventListener('click', function(e){
+                var tplBtn = e.target.closest('.mtool-tpl');
+                if (tplBtn) {
+                    e.stopPropagation();
+                    var sid = tplBtn.getAttribute('data-sid'), field = tplBtn.getAttribute('data-field');
+                    commentTarget = { sid:sid, field:field, el:document.getElementById('mob-' + field + '-' + sid), inline:true };
+                    setActiveCard(tplBtn.closest('.cb-student-card'));
+                    openTplPicker(tplBtn);
+                    return;
+                }
+                var pastBtn = e.target.closest('.mtool-past');
+                if (pastBtn) {
+                    setActiveCard(pastBtn.closest('.cb-student-card'));
+                    openMobilePast(pastBtn.getAttribute('data-sid'), pastBtn.getAttribute('data-field'));
+                    return;
+                }
+                if (e.target.closest('.mob-past-close')) { closeMobilePast(); return; }
+                var nextBtn = e.target.closest('.mnext-btn');
+                if (nextBtn) {
+                    var nid = nextBtn.getAttribute('data-next');
+                    var card = document.getElementById('mcard-' + nid);
+                    if (!card) return;
+                    // if the next card is hidden by a search, clear the search first
+                    if (card.style.display === 'none' && searchEl) { searchEl.value = ''; searchEl.dispatchEvent(new Event('input')); }
+                    var first = document.getElementById('mob-teacher-' + nid);
+                    if (first) first.focus({ preventScroll:true });
+                    setActiveCard(card);
+                    var headerH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--tb-header-height')) || 70;
+                    window.scrollTo({ top: card.getBoundingClientRect().top + window.pageYOffset - headerH - 8, behavior:'smooth' });
+                }
+            });
+        }
+
+        // Desktop table: shadow on the frozen columns once scrolled sideways
+        var tableScroll = document.querySelector('.cb-table-scroll');
+        if (tableScroll) {
+            tableScroll.addEventListener('scroll', function(){
+                tableScroll.classList.toggle('is-scrolled-x', tableScroll.scrollLeft > 4);
+            }, { passive:true });
+        }
+
+        // Do not lose a comment typed just before leaving the page
+        window.addEventListener('pagehide', flushPendingSaves);
+        document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') flushPendingSaves(); });
 
         // Template picker
         var btnOpenTemplates = document.getElementById('btnOpenTemplates');
         if (btnOpenTemplates) {
             btnOpenTemplates.addEventListener('click', function(e){
                 e.stopPropagation();
-                openTplPicker();
+                commentTarget = { sid:currentModalSid, field:currentModalField, el:document.getElementById('modalTextarea'), inline:false };
+                openTplPicker(btnOpenTemplates);
             });
         }
         var tplCloseBtn = document.getElementById('tplCloseBtn');
@@ -1849,7 +2126,10 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
         var loadBtn = document.getElementById('btnLoadPastComments');
         var modalSaveBtn = document.getElementById('modalSaveBtn');
         var saveBtn = document.getElementById('saveBtn');
-        if (loadBtn) loadBtn.addEventListener('click', loadPastComments);
+        if (loadBtn) loadBtn.addEventListener('click', function(){
+            commentTarget = { sid:currentModalSid, field:currentModalField, el:document.getElementById('modalTextarea'), inline:false };
+            loadPastComments(currentModalSid, document.getElementById('pastCommentsList'), document.getElementById('pastCommentsPanel'), document.getElementById('pastCommentCount'));
+        });
         if (modalSaveBtn) modalSaveBtn.addEventListener('click', saveCommentFromModal);
         if (saveBtn) saveBtn.addEventListener('click', doSaveAll);
 
