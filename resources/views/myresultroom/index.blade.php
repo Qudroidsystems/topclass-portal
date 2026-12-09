@@ -407,7 +407,7 @@
                                 $subject->termid,
                                 $subject->session_id
                             ]);
-                            $mockUrl = route('subjectscoresheet-mock.show', [
+                            $mockUrl = route('subjectscoresheet-mock.view', [
                                 $subject->schoolclassid,
                                 $subject->subjectclassid,
                                 $subject->userid,
@@ -496,7 +496,7 @@
                                             $subject->termid,
                                             $subject->session_id
                                         ]);
-                                        $mockUrl = route('subjectscoresheet-mock.show', [
+                                        $mockUrl = route('subjectscoresheet-mock.view', [
                                             $subject->schoolclassid,
                                             $subject->subjectclassid,
                                             $subject->userid,

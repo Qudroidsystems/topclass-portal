@@ -880,6 +880,9 @@ Route::group(['middleware' => ['auth']], function () {
     // ===================================================================
     // STUDENT REPORTS (ViewStudent / ViewStudentReport)
     // ===================================================================
+    // Class teacher's "My Class" student list (used by myclass pages and the personality profile Back button)
+    Route::get('/viewstudent/{schoolclassid}/{termid}/{sessionid}', [ViewStudentController::class, 'show'])->name('viewstudent');
+
     Route::get('/studentreports', [ViewStudentReportController::class, 'index'])->name('studentreports.index');
     Route::get('/studentresult/{id}/{schoolclassid}/{sessionid}/{termid}', [ViewStudentReportController::class, 'studentresult'])->name('studentresult');
     Route::get('/student-reports/registered-classes', [ViewStudentReportController::class, 'registeredClasses'])->name('studentreports.registeredClasses');
