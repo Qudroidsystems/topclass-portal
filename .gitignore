@@ -21,3 +21,14 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Backup / scratch files (kept out of the repo)
+*.bak
+*.bak_*
+* copy.php
+*.blade1.php
+/_cktmp/
+/Claude outputs/
+/_junk_backup/
+.claude-deltest
+.DS_Store

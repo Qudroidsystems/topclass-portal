@@ -67,6 +67,13 @@ class StudentController extends Controller
         $this->middleware("permission:Delete student", ["only" => ["destroy", "deletestudent"]]);
         $this->middleware("permission:Create student-bulk-upload", ["only" => ["bulkupload"]]);
         $this->middleware("permission:Create student-bulk-uploadsave", ["only" => ["bulkuploadsave"]]);
+        // Routes outside the resource methods. Term lookups (getCurrentTerm,
+        // getActiveTerm, getCurrentInfo, getAllRegisteredTerms) stay open because
+        // teacher pages without student permissions call them.
+        $this->middleware("permission:View student|Show Student|Create student|Update student|Delete student", ["only" => ["show", "data", "getStudentsOptimized", "getLastAdmissionNumber", "generateReport", "getReportProgress", "overview", "setting", "generateStudentPdf", "batchindex", "getBatchImportErrors", "getBatchImportProgress"]]);
+        $this->middleware("permission:Update student", ["only" => ["updateClass"]]);
+        $this->middleware("permission:Delete student", ["only" => ["destroyMultiple", "deletestudentbatch", "deleteStudentBatchMultiple"]]);
+        $this->middleware("permission:Create student-bulk-upload", ["only" => ["generateBatchTemplate", "generateBatchTemplateBulk"]]);
     }
 
     public function index(Request $request)
