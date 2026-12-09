@@ -775,7 +775,7 @@ class OnlinePaymentController extends Controller
                         'session_id' => $paymentData['session_id'],
                     ],
                     [
-                        'amount_paid' => DB::raw("amount_paid + {$amountToPay}"),
+                        'amount_paid' => DB::raw('amount_paid + ' . (float) $amountToPay),
                         'amount_owed' => $balanceAfter,
                         'payment_status' => $isComplete ? 'completed' : 'partial',
                         'generated_by' => $paymentData['student_id'],

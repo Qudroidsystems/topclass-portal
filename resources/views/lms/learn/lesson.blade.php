@@ -39,7 +39,7 @@
                 @endif
 
                 @if($lesson->content)
-                    <div class="lesson-content">{!! $lesson->content !!}</div>
+                    <div class="lesson-content">{!! \App\Services\Website\WebsiteContent::clean($lesson->content) !!}</div>
                 @endif
 
                 {{-- lesson quizzes --}}

@@ -44,6 +44,12 @@ class SchoolPaymentController extends Controller
         $this->billAdjustment = $billAdjustment;
         $this->audit          = $audit;
         $this->arrears        = $arrears;
+
+        // Every route here reads or changes student fee records, so require
+        // the payment permissions instead of just a login.
+        $this->middleware('permission:View payment', ['only' => ['index', 'stats', 'data', 'showPaymentDetails', 'termsessionpayments', 'termSession', 'arrearsDetails', 'getPaymentDetailsAjax', 'invoice', 'statement']]);
+        $this->middleware('permission:Create payment', ['only' => ['store', 'bulkStore', 'confirmInvoice']]);
+        $this->middleware('permission:Reverse payment', ['only' => ['deletestudentpayment']]);
     }
 
     /**

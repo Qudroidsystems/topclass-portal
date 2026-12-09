@@ -8,6 +8,16 @@ use Illuminate\Support\Facades\Validator;
 
 class SchoolsessionController extends Controller
 {
+    // There is no dedicated session permission; sessions are managed
+    // alongside terms, so reuse the term permissions.
+    public function __construct()
+    {
+        $this->middleware('permission:View term|Create term|Update term|Delete term', ['only' => ['index']]);
+        $this->middleware('permission:Create term', ['only' => ['store']]);
+        $this->middleware('permission:Update term', ['only' => ['update']]);
+        $this->middleware('permission:Delete term', ['only' => ['destroy']]);
+    }
+
     public function index()
     {
          #page title

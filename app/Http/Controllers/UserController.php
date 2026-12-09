@@ -30,6 +30,12 @@ class UserController extends Controller
         $this->middleware('permission:Create user', ['only' => ['create', 'store']]);
         $this->middleware('permission:Update user', ['only' => ['edit', 'update']]);
         $this->middleware('permission:Delete user', ['only' => ['destroy']]);
+        // Custom endpoints outside the resource methods: these list users and
+        // expose student login details, so they must not be open to every
+        // logged-in account (students and parents included).
+        $this->middleware('permission:View user', ['only' => ['allUsers', 'paginate', 'getStudents', 'getStudentCredentials', 'bulkReprintCredentials']]);
+        $this->middleware('permission:Create user', ['only' => ['createFromStudentForm', 'createFromStudent', 'storeStudent', 'massCreateStudents', 'generateStaffTemplate', 'importStaffUsers']]);
+        $this->middleware('permission:Update user', ['only' => ['resetSingleStudentPassword', 'revokeStudentPassword']]);
     }
 
     public function index(Request $request): View
