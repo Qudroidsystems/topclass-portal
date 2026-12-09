@@ -867,8 +867,6 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
                                     $tScore = $termScoreMap[$sid][$subject->subject] ?? 0;
                                     $cScore = $cumScoreMap[$sid][$subject->subject]  ?? 0;
                                     $bf     = $bfMap[$sid][$subject->subject]        ?? 0;
-
-                                    [$tGrade] = $this->IsNotAvailable ?? [null];
                                 @endphp
                                 @php
                                     // Compute grades on the fly (view doesn't have access to controller helpers)
