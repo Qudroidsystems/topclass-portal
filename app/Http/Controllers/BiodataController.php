@@ -19,6 +19,16 @@ use Illuminate\Support\Facades\Validator;
 
 class BiodataController extends Controller
 {
+    /**
+     * Profile endpoints take the target user's id from the request. Only the
+     * user themselves, or someone with the given user permission, may act on it.
+     */
+    private function authorizeUserAccess($userId, string $permission = 'Update user'): void
+    {
+        $me = Auth::user();
+        abort_unless($me && ((int) $userId === (int) $me->id || $me->can($permission)), 403, 'You can only change your own profile.');
+    }
+
     // Validation rules constants
     const AVATAR_RULES = [
         'avatar' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
@@ -41,6 +51,8 @@ class BiodataController extends Controller
      */
     public function show(string $id)
     {
+        $this->authorizeUserAccess($id, 'View user');
+
         $user = User::with([
             'bio',
             'qualifications',
@@ -112,6 +124,8 @@ class BiodataController extends Controller
             ...self::PROFILE_RULES,
         ]);
 
+        $this->authorizeUserAccess($request->id);
+
         try {
             $user = User::findOrFail($request->id);
 
@@ -148,6 +162,8 @@ class BiodataController extends Controller
      */
     public function updateAvatar(Request $request)
     {
+        $this->authorizeUserAccess($request->input('id'));
+
         $validator = Validator::make($request->all(), [
             'id' => 'required|exists:users,id',
             ...self::AVATAR_RULES,
@@ -516,6 +532,8 @@ class BiodataController extends Controller
      */
     public function ajaxemailupdate(Request $request)
     {
+        $this->authorizeUserAccess($request->input('userid'));
+
         Log::info('Email update request received', $request->all());
 
         $validator = Validator::make($request->all(), [
@@ -560,6 +578,8 @@ class BiodataController extends Controller
      */
     public function ajaxpasswordupdate(Request $request)
     {
+        $this->authorizeUserAccess($request->input('userid'));
+
         Log::info('Password update request received', ['user_id' => $request->userid]);
 
         $validator = Validator::make($request->all(), [
