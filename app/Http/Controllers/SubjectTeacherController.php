@@ -415,45 +415,99 @@ class SubjectTeacherController extends Controller
 
             $current = SubjectTeacher::find($id);
             if (!$current) {
+                DB::rollBack();
                 return response()->json([
                     'success' => false,
                     'message' => 'Subject teacher record not found.'
                 ], 404);
             }
 
-            // Delete ALL records for this teacher+subject+session (all terms)
-            SubjectTeacher::where('staffid', $current->staffid)
+            // The group being edited: this teacher+subject+session, all terms.
+            $group = SubjectTeacher::where('staffid', $current->staffid)
                 ->where('subjectid', $current->subjectid)
                 ->where('sessionid', $current->sessionid)
-                ->delete();
+                ->get();
+            $groupIds = $group->pluck('id')->all();
 
+            // Another record (outside this group) already holds the same slot.
             $conflict = SubjectTeacher::where('staffid', $staffid)
                 ->whereIn('subjectid', $subjectids)
                 ->whereIn('termid', $termids)
                 ->where('sessionid', $sessionid)
+                ->whereNotIn('id', $groupIds)
                 ->exists();
 
             if ($conflict) {
+                DB::rollBack();
                 return response()->json([
                     'success' => false,
                     'message' => 'The selected teacher is already assigned to one or more of these subjects for the selected terms and session.'
                 ], 422);
             }
 
-            $createdRecords = [];
+            // Records already linked to classes must be kept (deleting them
+            // cascades to the class links and their scores). They are updated
+            // in place so the classes keep pointing at a valid teacher.
+            $inUseIds = Subjectclass::whereIn('subjectteacherid', $groupIds)
+                ->pluck('subjectteacherid')
+                ->map(fn ($v) => (int) $v)
+                ->unique()
+                ->all();
+
+            $wanted = [];
             foreach ($termids as $termid) {
                 foreach ($subjectids as $subjectid) {
-                    $subjectteacher = SubjectTeacher::create([
-                        'staffid' => $staffid,
-                        'subjectid' => $subjectid,
-                        'termid' => $termid,
-                        'sessionid' => $sessionid,
-                    ]);
-                    $createdRecords[] = $subjectteacher;
+                    $wanted[$subjectid . '-' . $termid] = ['subjectid' => $subjectid, 'termid' => $termid];
                 }
             }
 
-            $this->updateRelatedRecords($staffid, $id);
+            $records = [];
+            $keptInUseIds = [];
+            $blocked = [];
+
+            foreach ($group as $old) {
+                $key = $old->subjectid . '-' . $old->termid;
+                $stillWanted = isset($wanted[$key]) && (string) $old->sessionid === (string) $sessionid;
+
+                if ($stillWanted) {
+                    $old->update(['staffid' => $staffid]);
+                    $records[] = $old;
+                    unset($wanted[$key]);
+                    if (in_array((int) $old->id, $inUseIds, true)) {
+                        $keptInUseIds[] = (int) $old->id;
+                    }
+                } elseif (in_array((int) $old->id, $inUseIds, true)) {
+                    $blocked[] = $old;
+                } else {
+                    $old->delete();
+                }
+            }
+
+            if (!empty($blocked)) {
+                DB::rollBack();
+                $termNames = Schoolterm::whereIn('id', collect($blocked)->pluck('termid'))->pluck('term')->implode(', ');
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This subject is already assigned to classes for: ' . ($termNames ?: 'some terms')
+                        . '. You can change the teacher, but keep the same subject, terms and session, '
+                        . 'or remove those class assignments first.',
+                ], 422);
+            }
+
+            foreach ($wanted as $slot) {
+                $records[] = SubjectTeacher::create([
+                    'staffid'   => $staffid,
+                    'subjectid' => $slot['subjectid'],
+                    'termid'    => $slot['termid'],
+                    'sessionid' => $sessionid,
+                ]);
+            }
+            $createdRecords = $records;
+
+            // Move existing scores/registrations to the new teacher.
+            foreach ($keptInUseIds as $keptId) {
+                $this->updateRelatedRecords($staffid, $keptId);
+            }
 
             DB::commit();
 
