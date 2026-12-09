@@ -70,6 +70,26 @@ class MySubjectVettingsController extends Controller
                 ->orderBy('subject.subject')
                 ->get();
 
+            // An assignment is "broken" when the subject class, class, teacher,
+            // term or session it points to no longer exists (e.g. the subject
+            // class was deleted after vetting was assigned). Such rows can't
+            // open a broadsheet, so flag them instead of crashing the page.
+            $subjectvettings->each(function ($sv) {
+                $sv->is_broken = empty($sv->subjectclassid)
+                    || empty($sv->schoolclassid)
+                    || empty($sv->staffid)
+                    || empty($sv->termid)
+                    || empty($sv->sessionid);
+            });
+
+            $brokenCount = $subjectvettings->where('is_broken', true)->count();
+            if ($brokenCount > 0) {
+                Log::warning('My subject vetting: assignments with missing links', [
+                    'userid' => Auth::id(),
+                    'svids'  => $subjectvettings->where('is_broken', true)->pluck('svid')->all(),
+                ]);
+            }
+
             $statusCounts = SubjectVetting::where('subject_vettings.userid', Auth::id())
                 ->groupBy('status')
                 ->selectRaw('status, COUNT(*) as count')
@@ -90,11 +110,12 @@ class MySubjectVettingsController extends Controller
                     'success'        => true,
                     'subjectvettings' => $subjectvettings,
                     'statusCounts'    => $statusCounts,
+                    'brokenCount'     => $brokenCount,
                 ], 200);
             }
 
             return view('mysubjectvettings.index', compact(
-                'subjectvettings', 'terms', 'sessions', 'pagetitle', 'statusCounts'
+                'subjectvettings', 'terms', 'sessions', 'pagetitle', 'statusCounts', 'brokenCount'
             ));
 
         } catch (\Exception $e) {
@@ -113,6 +134,7 @@ class MySubjectVettingsController extends Controller
                 'sessions'        => collect([]),
                 'pagetitle'       => 'My Subject Vetting Assignments',
                 'statusCounts'    => ['pending' => 0, 'completed' => 0, 'rejected' => 0],
+                'brokenCount'     => 0,
             ])->with('danger', 'Failed to load subject vetting data: ' . $e->getMessage());
         }
     }

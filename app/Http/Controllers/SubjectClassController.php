@@ -10,6 +10,7 @@ use App\Models\Schoolterm;
 use App\Models\Subjectclass;
 use App\Models\SubjectRegistrationStatus;
 use App\Models\SubjectTeacher;
+use App\Models\SubjectVetting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -615,6 +616,9 @@ class SubjectClassController extends Controller
                 ], 422);
             }
 
+            // Remove vetting assignments that point to this subject class, so
+            // vetters don't get a broken row on My Subject Vetting.
+            SubjectVetting::where('subjectclassId', $id)->delete();
             $subjectclass->delete();
 
             Log::info('SubjectClass deleted:', ['id' => $id]);
@@ -679,6 +683,7 @@ class SubjectClassController extends Controller
                 ], 422);
             }
 
+            SubjectVetting::where('subjectclassId', $id)->delete();
             $subjectclass->delete();
 
             Log::info('SubjectClass deleted via AJAX:', ['id' => $id]);
@@ -744,6 +749,7 @@ class SubjectClassController extends Controller
         }
 
         DB::beginTransaction();
+        SubjectVetting::whereIn('subjectclassId', $deletableIds)->delete();
         $deleted = Subjectclass::whereIn('id', $deletableIds)->delete();
         DB::commit();
 

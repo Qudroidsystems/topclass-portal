@@ -584,6 +584,17 @@ body { font-family: 'DM Sans', sans-serif; }
             </div>
         </div>
 
+        @if(($brokenCount ?? 0) > 0)
+        <div class="alert alert-warning d-flex align-items-start gap-2 m-3 mb-0" role="alert">
+            <i class="ri-error-warning-line fs-18"></i>
+            <div>
+                <strong>{{ $brokenCount }} {{ \Illuminate\Support\Str::plural('assignment', $brokenCount) }} can't be opened.</strong>
+                The class or subject {{ $brokenCount === 1 ? 'it was' : 'they were' }} assigned for has been removed or changed.
+                Please ask the admin to reassign {{ $brokenCount === 1 ? 'it' : 'them' }} under Subject Vetting.
+            </div>
+        </div>
+        @endif
+
         @if($subjectvettings->count() > 0)
         <div class="sv-card-body-wrap">
             <table class="sv-table" id="vettingTable">
@@ -606,27 +617,29 @@ body { font-family: 'DM Sans', sans-serif; }
                             $teacherInitials = strtoupper(implode('', array_map(fn($p) => substr($p,0,1), array_filter(explode(' ', $teacherName)))));
                             $teacherInitials = substr($teacherInitials, 0, 2) ?: '??';
 
-                            $statusClass = match(strtolower($sv->status)) {
+                            $isBroken = (bool) ($sv->is_broken ?? false);
+                            $statusClass = match(strtolower($sv->status ?? '')) {
                                 'completed' => 'sv-badge-completed',
                                 'rejected'  => 'sv-badge-rejected',
                                 default     => 'sv-badge-pending',
                             };
-                            $statusIcon = match(strtolower($sv->status)) {
+                            $statusIcon = match(strtolower($sv->status ?? '')) {
                                 'completed' => 'ri-checkbox-circle-line',
                                 'rejected'  => 'ri-close-circle-line',
                                 default     => 'ri-time-line',
                             };
                         @endphp
                         <tr data-id="{{ $sv->svid }}"
-                            data-subject="{{ strtolower($sv->subjectname . ' ' . $sv->subjectcode) }}"
+                            data-subject="{{ strtolower(($sv->subjectname ?? '') . ' ' . ($sv->subjectcode ?? '')) }}"
                             data-teacher="{{ strtolower($teacherName) }}"
-                            data-class="{{ strtolower($sv->sclass) }}"
-                            data-term="{{ strtolower($sv->termname) }}"
-                            data-session="{{ strtolower($sv->sessionname) }}"
-                            data-status="{{ strtolower($sv->status) }}">
+                            data-class="{{ strtolower($sv->sclass ?? '') }}"
+                            data-term="{{ strtolower($sv->termname ?? '') }}"
+                            data-session="{{ strtolower($sv->sessionname ?? '') }}"
+                            data-status="{{ strtolower($sv->status ?? '') }}"
+                            @if($isBroken) style="opacity:.7;" @endif>
 
                             <td>
-                                <span class="sv-subject-name">{{ $sv->subjectname }}</span>
+                                <span class="sv-subject-name">{{ $sv->subjectname ?? 'Subject removed' }}</span>
                                 <span class="sv-subject-code">{{ $sv->subjectcode }}</span>
                             </td>
 
@@ -639,7 +652,7 @@ body { font-family: 'DM Sans', sans-serif; }
 
                             <td>
                                 <span class="sv-class-badge">
-                                    <i class="ri-building-line"></i>{{ $sv->sclass }}
+                                    <i class="ri-building-line"></i>{{ $sv->sclass ?? '—' }}
                                 </span>
                             </td>
 
@@ -673,6 +686,12 @@ body { font-family: 'DM Sans', sans-serif; }
 
                             <td style="text-align:center;">
                                 <div class="d-inline-flex gap-2">
+                                    @if($isBroken)
+                                        <span class="sv-badge sv-badge-rejected"
+                                              title="The class, subject or teacher for this assignment no longer exists. Ask the admin to reassign it.">
+                                            <i class="ri-error-warning-line"></i>Needs reassignment
+                                        </span>
+                                    @else
                                     @can('View my-subject-vettings')
                                         <a href="{{ route('mysubjectvettings.classbroadsheet', [$sv->schoolclassid, $sv->subjectclassid, $sv->staffid, $sv->termid, $sv->sessionid]) }}"
                                            class="sv-action sv-action-view"
@@ -691,6 +710,7 @@ body { font-family: 'DM Sans', sans-serif; }
                                             <i class="ri-edit-line"></i>
                                         </button>
                                     @endcan
+                                    @endif
                                 </div>
                             </td>
                         </tr>
