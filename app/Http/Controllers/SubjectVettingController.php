@@ -114,8 +114,35 @@ class SubjectVettingController extends Controller
                 $query->where('subject_vettings.status', $request->input('filter_status'));
             }
 
+            // Newest first by default (no column in the table is sortable).
+            $query->orderByDesc('subject_vettings.updated_at')->orderByDesc('subject_vettings.id');
+
+            $searchTerm = trim((string) data_get($request->input('search'), 'value', ''));
+
             return DataTables::of($query)
                 ->addIndexColumn()
+
+                // Global search: every word must match at least one field, so
+                // "jss1 maths john" or "first 2025 pending" both work.
+                ->filter(function ($query) use ($searchTerm) {
+                    $words = array_slice(preg_split('/\s+/', $searchTerm, -1, PREG_SPLIT_NO_EMPTY), 0, 6);
+                    foreach ($words as $word) {
+                        $like = '%' . addcslashes($word, '%_\\') . '%';
+                        $query->where(function ($q) use ($like) {
+                            $q->where('vetting_user.name', 'LIKE', $like)
+                              ->orWhere('teacher_user.name', 'LIKE', $like)
+                              ->orWhere('subject.subject', 'LIKE', $like)
+                              ->orWhere('subject.subject_code', 'LIKE', $like)
+                              ->orWhere('schoolclass.schoolclass', 'LIKE', $like)
+                              ->orWhere('schoolarm.arm', 'LIKE', $like)
+                              ->orWhere('schoolterm.term', 'LIKE', $like)
+                              ->orWhere('schoolsession.session', 'LIKE', $like)
+                              ->orWhere('subject_vettings.status', 'LIKE', $like)
+                              ->orWhereRaw('CONCAT(schoolclass.schoolclass, schoolarm.arm) LIKE ?', [$like])
+                              ->orWhereRaw("CONCAT(schoolclass.schoolclass, ' ', schoolarm.arm) LIKE ?", [$like]);
+                        });
+                    }
+                }, false)
 
                 ->filterColumn('vetting_username', function ($query, $keyword) {
                     $query->where('vetting_user.name', 'LIKE', "%{$keyword}%");

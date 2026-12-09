@@ -481,15 +481,18 @@ $(document).ready(function () {
     // =========================================================================
     // DATATABLE
     // =========================================================================
+    var statusFilter = '';
     var table = $('#svTable').DataTable({
         processing: true,
         serverSide: true,
+        searchDelay: 400,
         ajax: {
             url: '{{ route("subjectvetting.data") }}',
             type: 'GET',
             data: function (d) {
                 d.filter_term    = $('#filter-term').val();
                 d.filter_session = $('#filter-session').val();
+                d.filter_status  = statusFilter;
             },
             error: function (xhr) {
                 console.error('DataTables error:', xhr.status, xhr.responseText);
@@ -515,13 +518,13 @@ $(document).ready(function () {
              "<'row align-items-center mt-3'<'col-sm-5'i><'col-sm-7 text-end'p>>",
         language: {
             processing: '<span class="spinner-border spinner-border-sm text-primary me-2"></span>Loading…',
-            search: '', searchPlaceholder: 'Search assignments…',
+            search: '', searchPlaceholder: 'Search vetter, teacher, subject, class, term…',
             lengthMenu: 'Show _MENU_ entries',
             info: 'Showing _START_–_END_ of _TOTAL_ assignments',
             infoEmpty: 'No assignments found', zeroRecords: 'No matching assignments',
             emptyTable: 'No subject vetting assignments yet'
         },
-        order: [[1, 'asc']],
+        order: [],
         pageLength: 15,
         responsive: true,
         drawCallback: function () {
@@ -552,6 +555,9 @@ $(document).ready(function () {
     $('#reset-filters').on('click', function () {
         $('#filter-term').val('');
         $('#filter-session').val('');
+        statusFilter = '';
+        $('.stat-card').removeClass('active-stat');
+        table.search('');
         table.ajax.reload(); loadStats();
     });
 
@@ -560,11 +566,8 @@ $(document).ready(function () {
         const status = $(this).data('status');
         $('.stat-card').removeClass('active-stat');
         $(this).addClass('active-stat');
-        if (status === 'all') {
-            table.column(9).search('').draw();
-        } else {
-            table.column(9).search(status, true, false).draw();
-        }
+        statusFilter = (status === 'all') ? '' : status;
+        table.ajax.reload();
     });
 
     // Checkboxes

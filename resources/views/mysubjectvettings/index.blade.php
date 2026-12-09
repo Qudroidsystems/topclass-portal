@@ -537,7 +537,7 @@ body { font-family: 'DM Sans', sans-serif; }
                 <label class="sv-filter-label"><i class="ri-search-line me-1"></i>Search</label>
                 <div class="sv-filter-wrap">
                     <i class="ri-search-line"></i>
-                    <input type="text" class="sv-filter-input" id="searchInput" placeholder="Search subject, teacher, class…">
+                    <input type="text" class="sv-filter-input" id="searchInput" placeholder="Search subject, teacher, class, arm, status…" autocomplete="off">
                 </div>
             </div>
             <div class="col-md-3 col-sm-6">
@@ -636,6 +636,7 @@ body { font-family: 'DM Sans', sans-serif; }
                             data-term="{{ strtolower($sv->termname ?? '') }}"
                             data-session="{{ strtolower($sv->sessionname ?? '') }}"
                             data-status="{{ strtolower($sv->status ?? '') }}"
+                            data-search="{{ strtolower(implode(' ', array_filter([$sv->subjectname, $sv->subjectcode, $teacherName, $sv->sclass, $sv->schoolarm, $sv->sclass . $sv->schoolarm, $sv->termname, $sv->sessionname, $sv->status, $isBroken ? 'needs reassignment broken' : null]))) }}"
                             @if($isBroken) style="opacity:.7;" @endif>
 
                             <td>
@@ -800,35 +801,43 @@ body { font-family: 'DM Sans', sans-serif; }
     const visibleCount = document.getElementById('visibleCount');
     const noResults    = document.getElementById('noResultsNote');
 
+    // Read each row's text once; filtering then only toggles visibility.
+    const rowIndex = Array.from(tableBody?.querySelectorAll('tr') || []).map(row => ({
+        row,
+        text:    row.dataset.search  || '',
+        term:    row.dataset.term    || '',
+        session: row.dataset.session || '',
+    }));
+
     function applyFilters() {
         if (!tableBody) return;
-        const q        = (searchInput?.value || '').toLowerCase().trim();
+        // Every word typed must appear somewhere in the row, in any order.
+        const words    = (searchInput?.value || '').toLowerCase().split(/\s+/).filter(Boolean);
         const termVal  = (termFilter?.value  || 'all').toLowerCase();
         const sessVal  = (sessionFilter?.value || 'all').toLowerCase();
         let visible = 0;
 
-        tableBody.querySelectorAll('tr').forEach(row => {
-            const subject = row.dataset.subject || '';
-            const teacher = row.dataset.teacher || '';
-            const cls     = row.dataset.class   || '';
-            const term    = row.dataset.term    || '';
-            const session = row.dataset.session || '';
-
-            const matchesSearch  = !q || subject.includes(q) || teacher.includes(q) || cls.includes(q);
-            const matchesTerm    = termVal === 'all' || term === termVal;
-            const matchesSession = sessVal === 'all' || session === sessVal;
-
-            const show = matchesSearch && matchesTerm && matchesSession;
-            row.style.display = show ? '' : 'none';
+        for (const item of rowIndex) {
+            const show = (termVal === 'all' || item.term === termVal)
+                && (sessVal === 'all' || item.session === sessVal)
+                && words.every(w => item.text.includes(w));
+            item.row.style.display = show ? '' : 'none';
             if (show) visible++;
-        });
+        }
 
         if (showingCount) showingCount.textContent = visible;
         if (visibleCount) visibleCount.textContent = visible;
         if (noResults)    noResults.style.display = visible === 0 ? 'block' : 'none';
     }
 
-    searchInput?.addEventListener('input', applyFilters);
+    let searchTimer;
+    searchInput?.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(applyFilters, 150);
+    });
+    searchInput?.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { searchInput.value = ''; applyFilters(); }
+    });
     termFilter?.addEventListener('change', applyFilters);
     sessionFilter?.addEventListener('change', applyFilters);
 

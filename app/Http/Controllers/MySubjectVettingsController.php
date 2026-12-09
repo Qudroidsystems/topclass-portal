@@ -36,7 +36,8 @@ class MySubjectVettingsController extends Controller
         try {
             $pagetitle = "My Subject Vetting Assignments";
 
-            $subjectvettings = SubjectVetting::where('subject_vettings.userid', Auth::id())
+            // userid is a varchar column: compare as string so MySQL can use its index.
+            $subjectvettings = SubjectVetting::where('subject_vettings.userid', (string) Auth::id())
                 ->leftJoin('subjectclass', 'subject_vettings.subjectclassid', '=', 'subjectclass.id')
                 ->leftJoin('schoolclass', 'subjectclass.schoolclassid', '=', 'schoolclass.id')
                 ->leftJoin('subjectteacher', 'subjectteacher.id', '=', 'subjectclass.subjectteacherid')
@@ -90,7 +91,7 @@ class MySubjectVettingsController extends Controller
                 ]);
             }
 
-            $statusCounts = SubjectVetting::where('subject_vettings.userid', Auth::id())
+            $statusCounts = SubjectVetting::where('subject_vettings.userid', (string) Auth::id())
                 ->groupBy('status')
                 ->selectRaw('status, COUNT(*) as count')
                 ->pluck('count', 'status')
