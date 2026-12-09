@@ -429,10 +429,8 @@ Route::group(['middleware' => ['auth']], function () {
         Route::delete('{id}/destroy', [StudentController::class, 'destroy'])->name('destroy');
         // Removed GET 'studentid/{studentid}' (deletestudent): deleting over a plain link
         // could be triggered by accident or by another site. Use DELETE {id}/destroy.
-        Route::get('overview/{id}', [StudentController::class, 'overview'])->name('overview');
-        Route::get('settings/{id}', [StudentController::class, 'setting'])->name('settings');
-        Route::put('updateclass', [StudentController::class, 'updateClass'])->name('updateclass');
-        Route::post('generate-student-pdf', [StudentController::class, 'generateStudentPdf'])->name('pdf');
+        // overview/settings/updateclass/pdf routes removed: StudentController has no
+        // overview, setting, updateClass or generateStudentPdf method, so they only threw errors.
     });
 
     // System utility
@@ -873,6 +871,12 @@ Route::group(['middleware' => ['auth']], function () {
     // ===================================================================
     // SCHOOL-WIDE PAYMENT ANALYSIS
     // ===================================================================
+    // Payment analysis pages (menu "School Payment Analysis"; restored, they were dropped in Sept)
+    Route::get('/analysis', [AnalysisController::class, 'index'])->name('analysis.index');
+    Route::post('/analysisClassTermSession', [AnalysisController::class, 'analysisClassTermSession'])->name('analysis.analysisClassTermSession');
+    Route::get('/analysis/export-pdf/{class_id}/{termid_id}/{session_id}', [AnalysisController::class, 'exportPDF'])->name('analysis.exportPDF');
+    Route::get('/analysis/pdf/{class_id}/{termid_id}/{session_id}/{action?}', [AnalysisController::class, 'exportPDF'])->name('analysis.viewPDF')->where('action', 'view|download');
+
     Route::get('/school-wide-payment-analysis/{termid_id}/{session_id}/{action?}/{format?}', 'App\Http\Controllers\AnalysisController@schoolWidePaymentAnalysis')
         ->name('school.wide.payment.analysis')
         ->where(['action' => 'view|download', 'format' => 'pdf|word']);

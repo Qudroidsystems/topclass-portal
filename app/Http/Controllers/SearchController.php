@@ -55,7 +55,7 @@ class SearchController extends Controller
                     $results[] = [
                         'title'     => $student->firstname . ' ' . $student->lastname,
                         'subtitle'  => 'Student · ' . ($student->admissionNo ?? 'No Admission No'),
-                        'url'       => route('student.overview', $student->id),
+                        'url'       => route('student.show', $student->id),
                         'icon'      => 'mdi-school',
                         'category'  => 'Students',
                         'model_type'=> 'student',

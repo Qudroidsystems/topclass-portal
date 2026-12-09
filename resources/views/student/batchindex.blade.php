@@ -368,9 +368,6 @@
                                                             @endif
                                                             @can('Create student-bulk-upload')
                                                                 <li>
-                                                                    <a href="javascript:void(0);" class="btn btn-sm btn-soft-info update-item-btn" data-id="{{ $sc->id }}" data-schoolclass="{{ $sc->schoolclass }}" data-arm="{{ $sc->arm }}" data-schoolclassid="{{ $sc->schoolclassid }}" data-armid="{{ $sc->armid }}" data-classcategoryid="{{ $sc->classcategoryid ?? '' }}"><i class="ph-pencil"></i></a>
-                                                                </li>
-                                                                <li>
                                                                     <a href="javascript:void(0);" class="btn btn-sm btn-soft-danger remove-item-btn" data-id="{{ $sc->id }}"><i class="ph-trash"></i></a>
                                                                 </li>
                                                             @endcan
@@ -628,58 +625,7 @@
                 </div>
             </div>
 
-            {{-- ══ UPDATE CLASS MODAL ════════════════════════════════════════ --}}
-            <div id="updateClassModal" class="modal fade" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content border-0 shadow-lg">
-                        <div class="modal-header ss-modal-header">
-                            <h5 class="modal-title"><i class="ph-pencil me-2"></i>Update Class</h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <form class="tablelist-form" autocomplete="off" id="update-class-form" action="{{ route('student.updateclass') }}" method="POST">
-                            @csrf
-                            @method('PUT')
-                            <div class="modal-body position-relative">
-                                <div id="update-class-loader" class="d-none position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(255, 255, 255, 0.85); z-index: 1000;">
-                                    <div class="spinner-border text-primary" role="status">
-                                        <span class="visually-hidden">Loading...</span>
-                                    </div>
-                                    <span class="ms-2">Updating Class...</span>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="update_batch_id" class="form-label fw-semibold">Batch ID</label>
-                                    <input type="text" id="update_batch_id" name="batch_id" class="form-control" readonly>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="update_schoolclass" class="form-label fw-semibold">School Class Name</label>
-                                    <input type="text" id="update_schoolclass" name="schoolclass" class="form-control" placeholder="Enter school class name" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="update_arm" class="form-label fw-semibold">Arm Name</label>
-                                    <input type="text" id="update_arm" name="arm" class="form-control" placeholder="Enter arm name" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="update_schoolclassid" class="form-label fw-semibold">School Class ID</label>
-                                    <input type="text" id="update_schoolclassid" name="schoolclassid" class="form-control" placeholder="Enter school class ID" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="update_armid" class="form-label fw-semibold">Arm ID</label>
-                                    <input type="text" id="update_armid" name="armid" class="form-control" placeholder="Enter arm ID" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="update_classcategoryid" class="form-label fw-semibold">Class Category ID</label>
-                                    <input type="text" id="update_classcategoryid" name="classcategoryid" class="form-control" placeholder="Enter class category ID" required>
-                                </div>
-                                <div class="alert alert-danger d-none" id="update-alert-error-msg"></div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
-                                <button type="submit" class="btn btn-primary" id="update-btn" style="background:var(--ss-primary);border-color:var(--ss-primary);">Update Class</button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
+            {{-- Update Class modal removed: it posted to a route with no controller method. Change a student's class from the student edit page or Promotions. --}}
 
             {{-- ══ DELETE BATCH MODAL ════════════════════════════════════════ --}}
             <div id="deleteRecordModal" class="modal fade zoomIn" tabindex="-1" aria-hidden="true">
