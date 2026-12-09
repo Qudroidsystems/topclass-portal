@@ -569,7 +569,6 @@ body { font-family: 'DM Sans', sans-serif; }
                                                 $activeScore = $mScore;
                                                 $activeLabel = 'MK';
                                                 $activeColor = 'pc-score-purple';
-                                                [$activeGrade] = $this->gradeFromScore ?? [null];
                                                 if ($isSenior) {
                                                     $aGrade = $activeScore >= 75 ? 'A1' : ($activeScore >= 70 ? 'B2' : ($activeScore >= 65 ? 'B3' : ($activeScore >= 60 ? 'C4' : ($activeScore >= 55 ? 'C5' : ($activeScore >= 50 ? 'C6' : ($activeScore >= 45 ? 'D7' : ($activeScore >= 40 ? 'E8' : ($activeScore > 0 ? 'F9' : '-'))))))));
                                                 } else {
