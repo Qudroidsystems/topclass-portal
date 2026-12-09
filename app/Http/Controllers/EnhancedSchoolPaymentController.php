@@ -260,7 +260,7 @@ class EnhancedSchoolPaymentController extends Controller
                     'session_id' => $validated['session_id'],
                 ],
                 [
-                    'amount_paid' => DB::raw("amount_paid + {$validated['payment_amount']}"),
+                    'amount_paid' => DB::raw('amount_paid + ' . (float) $validated['payment_amount']),
                     'amount_owed' => $newBalance,
                     'payment_status' => $isComplete ? 'completed' : 'partial',
                     'generated_by' => Auth::id(),

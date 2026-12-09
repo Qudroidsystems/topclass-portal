@@ -666,7 +666,7 @@ class FlexibleOnlinePaymentController extends Controller
                         'session_id' => $pendingPayment['session_id'],
                     ],
                     [
-                        'amount_paid' => DB::raw("amount_paid + {$amountToPay}"),
+                        'amount_paid' => DB::raw('amount_paid + ' . (float) $amountToPay),
                         'amount_owed' => $balanceAfter,
                         'payment_status' => $isComplete ? 'completed' : 'partial',
                         'generated_by' => $pendingPayment['student_id'],

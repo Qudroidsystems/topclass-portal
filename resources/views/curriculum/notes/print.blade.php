@@ -43,7 +43,7 @@
 
     @if($note->content)
         <h2>Content / procedure</h2>
-        <div class="body">{!! $note->content !!}</div>
+        <div class="body">{!! \App\Services\Website\WebsiteContent::clean($note->content) !!}</div>
     @endif
 
     @if($note->materials)

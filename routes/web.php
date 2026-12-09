@@ -105,21 +105,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [\App\Http\Controllers\Website\SiteController::class, 'home'])->name('site.home');
 require __DIR__ . '/website.php';
 
-Route::get('/test-sibling-data/{id}', function ($id) {
-    $group = DB::table('sibling_groups')->where('id', $id)->first();
-    $students = DB::table('sibling_group_students')
-        ->where('sibling_group_id', $id)
-        ->join('studentRegistration', 'sibling_group_students.student_id', '=', 'studentRegistration.id')
-        ->select('studentRegistration.id', 'studentRegistration.firstname', 'studentRegistration.lastname', 'studentRegistration.admissionNo')
-        ->get();
-
-    return response()->json([
-        'group'         => $group,
-        'students'      => $students,
-        'student_count' => $students->count(),
-    ]);
-});
-
 Auth::routes();
 Route::get('/home', [HomeController::class, 'index'])->name('home');
 
@@ -136,27 +121,6 @@ Route::get('/refresh-csrf', function () {
 Route::get('/student-id-cards/verify/{token}', [StudentIdCardController::class, 'verify'])
     ->name('student-id-cards.verify');
 
-// Test/session helper routes — outside auth so they can be hit without a session
-Route::get('/test-session-expired', function () {
-    return redirect()->route('login')
-        ->with('session_expired', true)
-        ->with('error', 'Your session has expired. Please login again.')
-        ->with('intended', url()->previous() ?? '/dashboard');
-})->name('test.session.expired');
-
-Route::get('/force-419', function () {
-    if (auth()->check()) {
-        auth()->logout();
-    }
-    session()->flush();
-    session()->regenerate();
-
-    return redirect()->route('login')
-        ->with('session_expired', true)
-        ->with('error', 'Your session has expired. Please login again.')
-        ->with('intended', '/dashboard');
-})->name('force.419');
-
 /*
 |--------------------------------------------------------------------------
 | Public / Signed Routes
@@ -172,9 +136,9 @@ Route::get('/timetable/ics/{teacherId}', [TimetableController::class, 'exportIcs
 
 // Payment gateway webhooks — no CSRF, no auth
 Route::prefix('webhook')->group(function () {
-    Route::post('/paystack',    [FlexibleOnlinePaymentController::class, 'webhook'])->name('webhook.paystack');
-    Route::post('/remita',      [FlexibleOnlinePaymentController::class, 'webhook'])->name('webhook.remita');
-    Route::post('/flutterwave', [FlexibleOnlinePaymentController::class, 'webhook'])->name('webhook.flutterwave');
+    Route::post('/paystack',    [FlexibleOnlinePaymentController::class, 'webhook'])->defaults('gateway', 'paystack')->name('webhook.paystack');
+    Route::post('/remita',      [FlexibleOnlinePaymentController::class, 'webhook'])->defaults('gateway', 'remita')->name('webhook.remita');
+    Route::post('/flutterwave', [FlexibleOnlinePaymentController::class, 'webhook'])->defaults('gateway', 'flutterwave')->name('webhook.flutterwave');
 });
 
 /*
@@ -319,7 +283,6 @@ Route::group(['middleware' => ['auth']], function () {
     // SESSIONS & TERMS
     // ===================================================================
     Route::resource('session', SchoolsessionController::class);
-    Route::get('/sessionid/{sessionid}', [SchoolsessionController::class, 'deletesession'])->name('session.deletesession');
     Route::post('updatesessionid', [SchoolsessionController::class, 'updatesession'])->name('session.updatesession');
 
     
