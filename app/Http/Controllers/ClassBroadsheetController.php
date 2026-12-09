@@ -4,6 +4,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Broadsheets;
+use App\Models\ClassTeacher;
 use App\Models\Schoolclass;
 use App\Models\Schoolsessession;
 use App\Models\Schoolsession;
@@ -22,7 +23,49 @@ class ClassBroadsheetController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('permission:View student-report');
+        // Staff with "View student-report" can open any class. A class teacher
+        // with "View my-class" (the My Classes page) can open only the classes
+        // they are assigned to, so they can write class teacher comments.
+        $this->middleware(function ($request, $next) {
+            $user = $request->user();
+            if (!$user) {
+                abort(403);
+            }
+            if ($user->can('View student-report')) {
+                return $next($request);
+            }
+            if ($user->can('View my-class') && $this->teachesRequestedClass($request, $user->id)) {
+                return $next($request);
+            }
+            abort(403, 'User does not have the right permissions.');
+        });
+    }
+
+    /**
+     * Is this user the class teacher for the class in the route
+     * (or, for past comments, for a class the student has been in)?
+     */
+    protected function teachesRequestedClass(Request $request, $userId): bool
+    {
+        $schoolclassid = $request->route('schoolclassid');
+        $sessionid     = $request->route('sessionid');
+
+        if ($schoolclassid !== null) {
+            return ClassTeacher::where('staffid', $userId)
+                ->where('schoolclassid', $schoolclassid)
+                ->when($sessionid !== null, fn ($q) => $q->where('sessionid', $sessionid))
+                ->exists();
+        }
+
+        $studentId = $request->route('studentId');
+        if ($studentId !== null) {
+            $classIds = ClassTeacher::where('staffid', $userId)->pluck('schoolclassid');
+            return Studentclass::where('studentId', $studentId)
+                ->whereIn('schoolclassid', $classIds)
+                ->exists();
+        }
+
+        return false;
     }
 
     // =========================================================================
