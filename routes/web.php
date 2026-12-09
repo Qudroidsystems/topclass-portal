@@ -427,7 +427,8 @@ Route::group(['middleware' => ['auth']], function () {
     // Individual student operations
     Route::prefix('student')->name('student.')->group(function () {
         Route::delete('{id}/destroy', [StudentController::class, 'destroy'])->name('destroy');
-        Route::get('studentid/{studentid}', [StudentController::class, 'deletestudent'])->name('deletestudent');
+        // Removed GET 'studentid/{studentid}' (deletestudent): deleting over a plain link
+        // could be triggered by accident or by another site. Use DELETE {id}/destroy.
         Route::get('overview/{id}', [StudentController::class, 'overview'])->name('overview');
         Route::get('settings/{id}', [StudentController::class, 'setting'])->name('settings');
         Route::put('updateclass', [StudentController::class, 'updateClass'])->name('updateclass');

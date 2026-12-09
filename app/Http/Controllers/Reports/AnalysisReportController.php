@@ -21,6 +21,10 @@ class AnalysisReportController extends Controller
     public function __construct(BillAdjustmentService $billAdjustment)
     {
         $this->billAdjustment = $billAdjustment;
+
+        // Fee analysis exposes every student's balances; require the analysis permissions.
+        $this->middleware('permission:View analysis|Export analysis', ['only' => ['index', 'getClassAnalysisData', 'analysisClassTermSession', 'schoolWideAnalysis', 'scholarshipImpactAnalysis', 'studentPaymentDetails', 'getHighOutstandingAlerts']]);
+        $this->middleware('permission:Export analysis', ['only' => ['exportClassAnalysis', 'exportPDF', 'exportSchoolWideAnalysis', 'sendPaymentReminders']]);
     }
 
     /**

@@ -11,6 +11,13 @@ use Illuminate\Support\Facades\Broadcast;
 
 class ExamPauseController extends Controller
 {
+    // Pausing/resuming affects every candidate sitting the exam. status() stays
+    // open because students' exam pages poll it.
+    public function __construct()
+    {
+        $this->middleware('permission:Update exam', ['only' => ['pause', 'resume']]);
+    }
+
     public function pause(Exam $exam)
     {
         try {
