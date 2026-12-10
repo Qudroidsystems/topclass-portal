@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Imports\StudentsImport;
 use App\Models\Broadsheet;
+use App\Models\StudentNameChange;
 use App\Models\BroadsheetRecord;
 use App\Models\BroadsheetRecordMock;
 use App\Models\Broadsheets;
@@ -181,7 +182,8 @@ class StudentController extends Controller
                     $q->where('studentRegistration.firstname', 'LIKE', "%{$search}%")
                       ->orWhere('studentRegistration.lastname',  'LIKE', "%{$search}%")
                       ->orWhere('studentRegistration.admissionNo','LIKE',"%{$search}%")
-                      ->orWhere('studentRegistration.othername', 'LIKE', "%{$search}%");
+                      ->orWhere('studentRegistration.othername', 'LIKE', "%{$search}%")
+                      ->orWhereIn('studentRegistration.id', StudentNameChange::studentIdsMatching($search));
                 });
             }
 
@@ -276,7 +278,9 @@ class StudentController extends Controller
                 ['path' => $request->url(), 'query' => $request->query()]
             );
 
-            $processedStudents = $paginatedData->getCollection()->map(function ($student) {
+            $formerNames = StudentNameChange::forStudents($studentIds);
+
+            $processedStudents = $paginatedData->getCollection()->map(function ($student) use ($formerNames) {
                 try {
                     $age = null;
                     if ($student->dateofbirth && $student->dateofbirth !== 'N/A'
@@ -361,6 +365,7 @@ class StudentController extends Controller
                         'club_name'         => $student->club_name,
                         'sportid'           => $student->sportid,
                         'sport_name'        => $student->sport_name,
+                        'former_names'      => $formerNames[$student->id] ?? [],
                     ];
                 } catch (\Exception $e) {
                     Log::error('Error processing student ID '.($student->id ?? 'unknown').': '.$e->getMessage());
@@ -725,7 +730,9 @@ class StudentController extends Controller
             $billPayments     = StudentBillPayment::where('student_id', $id)->with(['schoolBill','studentBillPaymentRecords'])->get();
             $billPaymentBooks = StudentBillPaymentBook::where('student_id', $id)->get();
 
-            return view('student.show', compact('student','billPayments','billPaymentBooks'));
+            $formerNames      = StudentNameChange::forStudents([$id])[$id] ?? [];
+
+            return view('student.show', compact('student','billPayments','billPaymentBooks','formerNames'));
         } catch (\Exception $e) {
             return redirect()->route('student.index')->with('error', 'Student not found.');
         }
@@ -836,6 +843,8 @@ class StudentController extends Controller
                 return response()->json(['success'=>false,'message'=>'Student not found'], 404);
             }
 
+            $studentData->setAttribute('former_names', StudentNameChange::forStudents([$studentData->id])[$studentData->id] ?? []);
+
             return response()->json(['success'=>true,'student'=>$studentData], 200);
 
         } catch (\Exception $e) {
@@ -943,6 +952,11 @@ public function update(Request $request, $id): JsonResponse
             'last_school'        => 'nullable|string|max:255',
             'last_class'         => 'nullable|string|max:255',
             'reason_for_leaving' => 'nullable|string|max:500',
+            // Name change: keep the old name as a former name unless this is
+            // only a spelling fix (see Student::recordFormerName).
+            'keep_former_name'   => 'nullable|boolean',
+            'name_change_note'   => 'nullable|string|max:500',
+            'name_changed_on'    => 'nullable|date|before_or_equal:today',
         ];
 
         if ($hasStateData) {
@@ -1033,6 +1047,9 @@ public function update(Request $request, $id): JsonResponse
         $student->last_class         = $request->last_class;
         $student->reason_for_leaving = $request->reason_for_leaving;
         $student->registeredBy       = auth()->user()->id;
+        $student->keepFormerName     = $request->boolean('keep_former_name', true);
+        $student->nameChangeNote     = $request->input('name_change_note') ?: null;
+        $student->nameChangedOn      = $request->input('name_changed_on') ?: null;
         $student->save();
 
         // 2. Studentclass (not re-created for a student who has left)

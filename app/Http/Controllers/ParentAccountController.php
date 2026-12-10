@@ -35,7 +35,7 @@ class ParentAccountController extends Controller
                 $w->where('name', 'like', "%$s%")->orWhere('email', 'like', "%$s%")->orWhere('phone_number', 'like', "%$s%");
                 if ($phones) $w->orWhereIn('phone_number', $phones);
                 $w->orWhereIn('id', DB::table('parent_student as ps')->join('studentRegistration as st', 'st.id', '=', 'ps.student_id')
-                    ->where(fn ($x) => $x->where('st.admissionNo', 'like', "%$s%")->orWhereRaw("CONCAT(st.firstname,' ',st.lastname) LIKE ?", ["%$s%"]))
+                    ->where(fn ($x) => $x->where('st.admissionNo', 'like', "%$s%")->orWhereRaw("CONCAT(st.firstname,' ',st.lastname) LIKE ?", ["%$s%"])->orWhereIn('st.id', \App\Models\StudentNameChange::studentIdsMatching($s)))
                     ->select('ps.user_id'));
             });
         }

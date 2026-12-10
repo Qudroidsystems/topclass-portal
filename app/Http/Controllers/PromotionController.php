@@ -112,7 +112,8 @@ class PromotionController extends Controller
                         $q->where('studentRegistration.admissionNo', 'like', "%{$search}%")
                           ->orWhere('studentRegistration.firstname',  'like', "%{$search}%")
                           ->orWhere('studentRegistration.lastname',   'like', "%{$search}%")
-                          ->orWhere('studentRegistration.othername',  'like', "%{$search}%");
+                          ->orWhere('studentRegistration.othername',  'like', "%{$search}%")
+                          ->orWhereIn('studentRegistration.id', \App\Models\StudentNameChange::studentIdsMatching($search));
                     });
                 }
 

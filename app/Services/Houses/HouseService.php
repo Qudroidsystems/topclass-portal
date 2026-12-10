@@ -92,7 +92,7 @@ class HouseService
             ->select('sh.id as link_id', 's.id', 's.firstname', 's.lastname', 's.admissionNo', 's.gender',
                      Schema::hasColumn('studenthouses', 'role') ? 'sh.role' : DB::raw("'member' as role"),
                      DB::raw("$classSql as class_info"));
-        if ($search) $q->where(fn ($w) => $w->where('s.admissionNo', 'like', "%$search%")->orWhereRaw("CONCAT(s.firstname,' ',s.lastname) LIKE ?", ["%$search%"]));
+        if ($search) $q->where(fn ($w) => $w->where('s.admissionNo', 'like', "%$search%")->orWhereRaw("CONCAT(s.firstname,' ',s.lastname) LIKE ?", ["%$search%"])->orWhereIn('s.id', \App\Models\StudentNameChange::studentIdsMatching($search)));
 
         $rows = $q->orderByRaw("CASE COALESCE(" . (Schema::hasColumn('studenthouses', 'role') ? 'sh.role' : "'member'") . ",'member') WHEN 'captain' THEN 0 WHEN 'vice_captain' THEN 1 WHEN 'prefect' THEN 2 ELSE 3 END")
             ->orderBy('s.lastname')->get()

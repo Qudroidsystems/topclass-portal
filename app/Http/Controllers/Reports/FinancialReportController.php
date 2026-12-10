@@ -169,7 +169,8 @@ class FinancialReportController extends Controller
                 $q->where('s.firstname', 'like', "%{$search}%")
                   ->orWhere('s.lastname', 'like', "%{$search}%")
                   ->orWhere('s.admissionNo', 'like', "%{$search}%")
-                  ->orWhereRaw("CONCAT(s.firstname, ' ', s.lastname) LIKE ?", ["%{$search}%"]);
+                  ->orWhereRaw("CONCAT(s.firstname, ' ', s.lastname) LIKE ?", ["%{$search}%"])
+                  ->orWhereIn('s.id', \App\Models\StudentNameChange::studentIdsMatching($search));
             });
         }
 

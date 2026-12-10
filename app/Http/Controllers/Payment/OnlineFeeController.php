@@ -295,7 +295,8 @@ class OnlineFeeController extends Controller
                 $w->where('online_fee_payments.reference', 'like', "%{$search}%")
                   ->orWhere('s.admissionNo', 'like', "%{$search}%")
                   ->orWhere('s.firstname', 'like', "%{$search}%")
-                  ->orWhere('s.lastname', 'like', "%{$search}%");
+                  ->orWhere('s.lastname', 'like', "%{$search}%")
+                  ->orWhereIn('s.id', \App\Models\StudentNameChange::studentIdsMatching($search));
             });
         }
         if ($from = $request->get('from')) $q->whereDate('online_fee_payments.created_at', '>=', $from);
@@ -349,7 +350,8 @@ class OnlineFeeController extends Controller
                 $w->where('studentRegistration.admissionNo', 'like', "%{$term}%")
                   ->orWhere('studentRegistration.firstname', 'like', "%{$term}%")
                   ->orWhere('studentRegistration.lastname', 'like', "%{$term}%")
-                  ->orWhere(DB::raw("CONCAT(studentRegistration.firstname, ' ', studentRegistration.lastname)"), 'like', "%{$term}%");
+                  ->orWhere(DB::raw("CONCAT(studentRegistration.firstname, ' ', studentRegistration.lastname)"), 'like', "%{$term}%")
+                  ->orWhereIn('studentRegistration.id', \App\Models\StudentNameChange::studentIdsMatching($term));
             })
             ->orderBy('studentRegistration.lastname')
             ->limit(15)

@@ -71,7 +71,8 @@ class DashboardController extends ApiController
             ->leftJoin('studentpicture as p', 'p.studentid', '=', 's.id')
             ->where(fn ($w) => $w->where('s.admissionNo', 'like', $like)->orWhere('s.firstname', 'like', $like)
                 ->orWhere('s.lastname', 'like', $like)
-                ->orWhereRaw("CONCAT(COALESCE(s.firstname,''), ' ', COALESCE(s.lastname,'')) like ?", [$like]))
+                ->orWhereRaw("CONCAT(COALESCE(s.firstname,''), ' ', COALESCE(s.lastname,'')) like ?", [$like])
+                ->orWhereIn('s.id', \App\Models\StudentNameChange::studentIdsMatching($q)))
             ->orderBy('s.lastname')->limit(30)
             ->get(['s.id', 's.admissionNo', 's.firstname', 's.lastname', 's.othername', 's.student_status', 'p.picture',
                    DB::raw("TRIM(CONCAT(COALESCE(c.schoolclass,''), ' ', COALESCE(a.arm,''))) as class_name")])

@@ -178,7 +178,8 @@ class DeviceUserMappingController extends Controller
                     $qq->where(function ($w) use ($q) {
                         $w->where('firstname', 'like', "%{$q}%")
                           ->orWhere('lastname', 'like', "%{$q}%")
-                          ->orWhere('admissionNo', 'like', "%{$q}%");
+                          ->orWhere('admissionNo', 'like', "%{$q}%")
+                          ->orWhereIn('id', \App\Models\StudentNameChange::studentIdsMatching($q));
                     });
                 })
                 ->orderBy('lastname');

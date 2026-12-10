@@ -146,7 +146,8 @@ class SubjectOperationController extends Controller
                 $query->where(function ($q) use ($search) {
                     $q->where('studentRegistration.admissionno', 'like', "%{$search}%")
                         ->orWhere('studentRegistration.firstname', 'like', "%{$search}%")
-                        ->orWhere('studentRegistration.lastname', 'like', "%{$search}%");
+                        ->orWhere('studentRegistration.lastname', 'like', "%{$search}%")
+                        ->orWhereIn('studentRegistration.id', \App\Models\StudentNameChange::studentIdsMatching($search));
                 });
             }
 

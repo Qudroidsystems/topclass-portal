@@ -355,7 +355,8 @@ class ScholarshipController extends Controller
             $query->whereHas('student', function ($q) use ($search) {
                 $q->where('firstname',   'like', "%{$search}%")
                   ->orWhere('lastname',  'like', "%{$search}%")
-                  ->orWhere('admissionNo','like', "%{$search}%");
+                  ->orWhere('admissionNo','like', "%{$search}%")
+                  ->orWhereIn('studentRegistration.id', \App\Models\StudentNameChange::studentIdsMatching($search));
             });
         }
 
@@ -387,7 +388,8 @@ class ScholarshipController extends Controller
             $query->whereHas('student', function ($q) use ($search) {
                 $q->where('firstname',    'like', "%{$search}%")
                   ->orWhere('lastname',   'like', "%{$search}%")
-                  ->orWhere('admissionNo','like', "%{$search}%");
+                  ->orWhere('admissionNo','like', "%{$search}%")
+                  ->orWhereIn('studentRegistration.id', \App\Models\StudentNameChange::studentIdsMatching($search));
             });
         }
 
@@ -572,7 +574,8 @@ class ScholarshipController extends Controller
                 $query->where(function ($q) use ($search) {
                     $q->where('firstname',     'like', "%{$search}%")
                     ->orWhere('lastname',    'like', "%{$search}%")
-                    ->orWhere('admissionNo', 'like', "%{$search}%");
+                    ->orWhere('admissionNo', 'like', "%{$search}%")
+                    ->orWhereIn('studentRegistration.id', \App\Models\StudentNameChange::studentIdsMatching($search));
                 });
             }
 

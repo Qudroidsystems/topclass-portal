@@ -177,7 +177,8 @@ class SchoolPaymentController extends Controller
                         $qq->where('studentRegistration.firstname', 'like', "%{$search}%")
                             ->orWhere('studentRegistration.lastname', 'like', "%{$search}%")
                             ->orWhere('studentRegistration.admissionNo', 'like', "%{$search}%")
-                            ->orWhere('schoolclass.schoolclass', 'like', "%{$search}%");
+                            ->orWhere('schoolclass.schoolclass', 'like', "%{$search}%")
+                            ->orWhereIn('studentRegistration.id', \App\Models\StudentNameChange::studentIdsMatching($search));
                     });
                 }
                 if ($class = $request->input('class_filter')) {

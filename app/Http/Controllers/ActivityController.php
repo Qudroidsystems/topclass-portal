@@ -182,7 +182,7 @@ class ActivityController extends Controller
         $q = trim((string) $request->get('q'));
         if (mb_strlen($q) < 2) return response()->json([]);
         return response()->json(DB::table('studentRegistration')
-            ->where(fn ($w) => $w->where('admissionNo', 'like', "%$q%")->orWhereRaw("CONCAT(firstname,' ',lastname) LIKE ?", ["%$q%"])->orWhereRaw("CONCAT(lastname,' ',firstname) LIKE ?", ["%$q%"]))
+            ->where(fn ($w) => $w->where('admissionNo', 'like', "%$q%")->orWhereRaw("CONCAT(firstname,' ',lastname) LIKE ?", ["%$q%"])->orWhereRaw("CONCAT(lastname,' ',firstname) LIKE ?", ["%$q%"])->orWhereIn('id', \App\Models\StudentNameChange::studentIdsMatching($q)))
             ->whereRaw("LOWER(COALESCE(student_status, 'active')) = 'active'")
             ->orderBy('lastname')->limit(15)->get(['id', 'firstname', 'lastname', 'admissionNo'])
             ->map(fn ($r) => ['id' => $r->id, 'text' => trim($r->lastname . ' ' . $r->firstname) . ' (' . $r->admissionNo . ')']));

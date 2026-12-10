@@ -86,7 +86,8 @@ class ParentController extends Controller
                       ->orWhere('parentRegistration.parent_email', 'LIKE', "%{$search}%")
                       ->orWhere('studentRegistration.admissionNo', 'LIKE', "%{$search}%")
                       ->orWhere('studentRegistration.firstname', 'LIKE', "%{$search}%")
-                      ->orWhere('studentRegistration.lastname', 'LIKE', "%{$search}%");
+                      ->orWhere('studentRegistration.lastname', 'LIKE', "%{$search}%")
+                      ->orWhereIn('studentRegistration.id', \App\Models\StudentNameChange::studentIdsMatching($search));
                 });
             }
 
@@ -476,7 +477,8 @@ class ParentController extends Controller
                     $q->where('admissionNo', 'LIKE', "%{$search}%")
                       ->orWhere('firstname', 'LIKE', "%{$search}%")
                       ->orWhere('lastname', 'LIKE', "%{$search}%")
-                      ->orWhereRaw("CONCAT(lastname, ' ', firstname) LIKE ?", ["%{$search}%"]);
+                      ->orWhereRaw("CONCAT(lastname, ' ', firstname) LIKE ?", ["%{$search}%"])
+                      ->orWhereIn('id', \App\Models\StudentNameChange::studentIdsMatching($search));
                 });
             }
 

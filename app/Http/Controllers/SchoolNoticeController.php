@@ -298,7 +298,8 @@ class SchoolNoticeController extends Controller
         if (mb_strlen($t) < 2) return response()->json([]);
 
         return response()->json(Student::where(fn ($w) => $w->where('admissionNo', 'like', "%{$t}%")
-                ->orWhere('firstname', 'like', "%{$t}%")->orWhere('lastname', 'like', "%{$t}%"))
+                ->orWhere('firstname', 'like', "%{$t}%")->orWhere('lastname', 'like', "%{$t}%")
+                ->orWhereIn('id', \App\Models\StudentNameChange::studentIdsMatching($t)))
             ->orderBy('lastname')->limit(15)->get(['id', 'firstname', 'lastname', 'admissionNo'])
             ->map(fn ($s) => ['id' => $s->id, 'label' => trim($s->lastname . ' ' . $s->firstname) . ' (' . $s->admissionNo . ')']));
     }

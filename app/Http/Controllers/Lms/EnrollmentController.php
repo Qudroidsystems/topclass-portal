@@ -33,7 +33,8 @@ class EnrollmentController extends Controller
             ->when($request->filled('q'), fn ($q) => $q->where(function ($w) use ($request) {
                 $w->where('s.firstname', 'like', "%{$request->q}%")
                   ->orWhere('s.lastname', 'like', "%{$request->q}%")
-                  ->orWhere('s.admissionNo', 'like', "%{$request->q}%");
+                  ->orWhere('s.admissionNo', 'like', "%{$request->q}%")
+                  ->orWhereIn('s.id', \App\Models\StudentNameChange::studentIdsMatching($request->q));
             }))
             ->orderBy('s.lastname')->orderBy('s.firstname')
             ->select('e.*', 's.firstname', 's.lastname', 's.admissionNo')
@@ -105,7 +106,8 @@ class EnrollmentController extends Controller
                     $w->where('s.firstname', 'like', "%{$q}%")
                       ->orWhere('s.lastname', 'like', "%{$q}%")
                       ->orWhereRaw("TRIM(CONCAT(s.firstname,' ',s.lastname)) like ?", ["%{$q}%"])
-                      ->orWhere('s.admissionNo', 'like', "%{$q}%");
+                      ->orWhere('s.admissionNo', 'like', "%{$q}%")
+                      ->orWhereIn('s.id', \App\Models\StudentNameChange::studentIdsMatching($q));
                 });
             })
             ->when($enrolled, fn ($x) => $x->whereNotIn('s.id', $enrolled))

@@ -38,7 +38,8 @@ class OfflineCbtController extends Controller
             ->when($request->filled('q'), function ($q) use ($request) {
                 $like = '%' . trim($request->q) . '%';
                 $q->where(fn ($w) => $w->where('sr.firstname', 'like', $like)->orWhere('sr.lastname', 'like', $like)
-                    ->orWhere('sr.admissionNo', 'like', $like)->orWhere('exams.title', 'like', $like));
+                    ->orWhere('sr.admissionNo', 'like', $like)->orWhere('exams.title', 'like', $like)
+                    ->orWhereIn('sr.id', \App\Models\StudentNameChange::studentIdsMatching(trim($request->q))));
             })
             ->orderByRaw("s.status = 'conflict' DESC")->orderByDesc('s.id')
             ->select('s.*', 'exams.title as exam_title', 'd.name as device_name',

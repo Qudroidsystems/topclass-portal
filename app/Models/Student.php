@@ -33,6 +33,61 @@ class Student extends Model
         return in_array($status, self::EXIT_STATUSES, true);
     }
 
+    // ── Former names ──────────────────────────────────────────────────────
+    // When firstname/lastname/othername change on save(), the old name is kept
+    // in student_name_changes. Set $keepFormerName = false before save() for a
+    // plain spelling fix; $nameChangeNote / $nameChangedOn describe the change.
+    // (Query-builder updates such as Student::where()->update() skip this.)
+    public bool $keepFormerName = true;
+    public ?string $nameChangeNote = null;
+    public ?string $nameChangedOn = null;
+
+    protected static function booted(): void
+    {
+        static::updated(function (Student $student) {
+            $student->recordFormerName();
+        });
+    }
+
+    protected function recordFormerName(): void
+    {
+        if (!$this->keepFormerName || !StudentNameChange::tableExists()) {
+            return;
+        }
+
+        $fields = ['lastname', 'firstname', 'othername'];
+        $norm   = fn ($v) => mb_strtolower(trim(preg_replace('/\s+/', ' ', (string) $v)));
+
+        $changed = false;
+        foreach ($fields as $f) {
+            if ($norm($this->getOriginal($f)) !== $norm($this->getAttribute($f))) {
+                $changed = true;
+            }
+        }
+        if (!$changed) {
+            return;
+        }
+
+        StudentNameChange::create([
+            'student_id'    => $this->id,
+            'old_lastname'  => $this->getOriginal('lastname'),
+            'old_firstname' => $this->getOriginal('firstname'),
+            'old_othername' => $this->getOriginal('othername'),
+            'new_lastname'  => $this->lastname,
+            'new_firstname' => $this->firstname,
+            'new_othername' => $this->othername,
+            'changed_on'    => $this->nameChangedOn ?: now()->toDateString(),
+            'note'          => $this->nameChangeNote,
+            'recorded_by'   => auth()->id(),
+        ]);
+    }
+
+    public function nameChanges()
+    {
+        return $this->hasMany(StudentNameChange::class, 'student_id', 'id')
+            ->orderByDesc('changed_on')->orderByDesc('id');
+    }
+
     protected $fillable = [
         'userid', 'title', 'firstname', 'lastname', 'othername',
         'nationality', 'gender', 'phone_number', 'future_ambition',

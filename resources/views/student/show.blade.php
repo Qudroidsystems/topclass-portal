@@ -36,6 +36,9 @@ use Spatie\Permission\Models\Role;
                                 @endif
                                 <div class="mt-3">
                                     <h5>{{ $student->first_name }} {{ $student->last_name }}</h5>
+                                    @if(!empty($formerNames))
+                                        <p class="text-muted small fst-italic mb-1">Formerly: {{ collect($formerNames)->pluck('name')->implode(', ') }}</p>
+                                    @endif
                                     <p class="text-muted">Student ID: {{ $student->student_id }}</p>
                                 </div>
                                 <div class="d-flex gap-2 mt-4">
@@ -53,6 +56,16 @@ use Spatie\Permission\Models\Role;
                                                 <th class="ps-0" scope="row">Full Name</th>
                                                 <td class="text-muted text-end">{{ $student->first_name }} {{ $student->middle_name }} {{ $student->last_name }}</td>
                                             </tr>
+                                            @if(!empty($formerNames))
+                                            <tr>
+                                                <th class="ps-0" scope="row">Former Name(s)</th>
+                                                <td class="text-muted text-end">
+                                                    @foreach($formerNames as $fn)
+                                                        <div>{{ $fn['name'] }}@if($fn['changed_on']) <small>({{ \Carbon\Carbon::parse($fn['changed_on'])->format('j M Y') }})</small>@endif</div>
+                                                    @endforeach
+                                                </td>
+                                            </tr>
+                                            @endif
                                             <tr>
                                                 <th class="ps-0" scope="row">Gender</th>
                                                 <td class="text-muted text-end">{{ $student->gender }}</td>

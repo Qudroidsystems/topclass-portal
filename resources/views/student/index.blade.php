@@ -2439,6 +2439,43 @@ use Spatie\Permission\Models\Role;
                                             <label for="editOthername" class="form-label">Other Names</label>
                                             <input type="text" id="editOthername" name="othername" class="form-control" placeholder="Middle name(s)" required>
                                         </div>
+                                        <!-- Shown when the name above is changed -->
+                                        <div class="alert alert-warning py-2 mb-3" id="editNameChangeBox" style="display:none;">
+                                            <div class="fw-semibold mb-1"><i class="fas fa-signature me-1"></i>Name change: <span id="editNameChangeOld"></span></div>
+                                            <input type="hidden" name="keep_former_name" value="0">
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" name="keep_former_name" value="1" id="editKeepFormerName" checked>
+                                                <label class="form-check-label" for="editKeepFormerName">
+                                                    Keep the old name as a former name (untick if you are only correcting a spelling mistake)
+                                                </label>
+                                            </div>
+                                            <div class="row g-2" id="editNameChangeDetails">
+                                                <div class="col-md-4">
+                                                    <label for="editNameChangedOn" class="form-label small mb-1">Date of change</label>
+                                                    <input type="date" id="editNameChangedOn" name="name_changed_on" class="form-control form-control-sm" max="{{ date('Y-m-d') }}">
+                                                </div>
+                                                <div class="col-md-8">
+                                                    <label for="editNameChangeNote" class="form-label small mb-1">Note (optional)</label>
+                                                    <input type="text" id="editNameChangeNote" name="name_change_note" class="form-control form-control-sm" maxlength="500" placeholder="e.g. Letter from parent dated 3 Dec 2026, affidavit seen">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!-- Former names (not part of the form submit: managed with their own buttons) -->
+                                        <div class="mb-3 border rounded p-2" id="editFormerNamesPanel">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="fw-semibold small"><i class="fas fa-history me-1 text-muted"></i>Former names</span>
+                                                <button type="button" class="btn btn-sm btn-link p-0" id="editAddFormerNameToggle">+ Add a former name</button>
+                                            </div>
+                                            <ul class="list-unstyled small mb-0 mt-1" id="editFormerNamesList"></ul>
+                                            <div class="row g-2 mt-1" id="editAddFormerNameForm" style="display:none;">
+                                                <div class="col-md-4"><input type="text" class="form-control form-control-sm" id="addFormerLastname" placeholder="Former last name"></div>
+                                                <div class="col-md-4"><input type="text" class="form-control form-control-sm" id="addFormerFirstname" placeholder="Former first name"></div>
+                                                <div class="col-md-4"><input type="text" class="form-control form-control-sm" id="addFormerOthername" placeholder="Former other names"></div>
+                                                <div class="col-md-4"><input type="date" class="form-control form-control-sm" id="addFormerChangedOn" max="{{ date('Y-m-d') }}" title="Date of change"></div>
+                                                <div class="col-md-6"><input type="text" class="form-control form-control-sm" id="addFormerNote" maxlength="500" placeholder="Note (optional)"></div>
+                                                <div class="col-md-2"><button type="button" class="btn btn-sm btn-primary w-100" id="addFormerNameSave">Add</button></div>
+                                            </div>
+                                        </div>
                                         <div class="mb-3">
                                             <label class="form-label">Gender <span class="text-danger">*</span></label>
                                             <div class="d-flex gap-3">
@@ -2813,6 +2850,7 @@ use Spatie\Permission\Models\Role;
                                 <div class="col">
                                     <div class="d-flex flex-column">
                                         <h2 class="mb-2 fw-bold" id="viewFullName">-</h2>
+                                        <div class="text-muted small mb-2" id="viewFormerNamesHeader" style="display:none;"></div>
                                         <div class="d-flex flex-wrap gap-3 mb-2">
                                             <span class="badge bg-primary bg-gradient px-3 py-2">
                                                 <i class="fas fa-id-card me-1"></i>
@@ -2883,6 +2921,10 @@ use Spatie\Permission\Models\Role;
                                                     <tr>
                                                         <th width="40%">Full Name:</th>
                                                         <td class="fw-semibold" id="viewFullNameDetail">-</td>
+                                                    </tr>
+                                                    <tr id="viewFormerNamesRow" style="display:none;">
+                                                        <th>Former Name(s):</th>
+                                                        <td id="viewFormerNames">-</td>
                                                     </tr>
                                                     <tr>
                                                         <th>Title:</th>
@@ -4389,6 +4431,8 @@ use Spatie\Permission\Models\Role;
             const othernameInput = document.getElementById('editOthername');
             if (othernameInput) othernameInput.value = student.othername || '';
 
+            FormerNames.initEdit(student);
+
             // Gender radio buttons
             if (student.gender === 'Male') {
                 document.getElementById('editGenderMale').checked = true;
@@ -4569,6 +4613,165 @@ use Spatie\Permission\Models\Role;
     };
 
     // ============================================================================
+    // FORMER NAMES (students who changed their name)
+    // ============================================================================
+    const FormerNames = {
+        studentId: null,
+        original: null,
+
+        fmtDate(d) {
+            if (!d) return '';
+            const dt = new Date(d + 'T00:00:00');
+            return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        },
+
+        listLine(student) {
+            const names = (student.former_names || []).map(f => f.name).filter(Boolean);
+            if (!names.length) return '';
+            return `<div class="small text-muted fst-italic mb-1">formerly ${Utils.escapeHtml(names.join(', '))}</div>`;
+        },
+
+        renderView(list) {
+            const header = document.getElementById('viewFormerNamesHeader');
+            const row    = document.getElementById('viewFormerNamesRow');
+            const cell   = document.getElementById('viewFormerNames');
+            if (!list.length) {
+                if (header) header.style.display = 'none';
+                if (row) row.style.display = 'none';
+                return;
+            }
+            if (header) {
+                header.textContent = 'Formerly: ' + list.map(f => f.name).join(', ');
+                header.style.display = '';
+            }
+            if (row && cell) {
+                cell.innerHTML = list.map(f => {
+                    const bits = [];
+                    if (f.changed_on) bits.push('changed ' + this.fmtDate(f.changed_on));
+                    if (f.note) bits.push(f.note);
+                    return `<div>${Utils.escapeHtml(f.name)}${bits.length ? ` <span class="text-muted small">(${Utils.escapeHtml(bits.join(' · '))})</span>` : ''}</div>`;
+                }).join('');
+                row.style.display = '';
+            }
+        },
+
+        renderEditList(list) {
+            const ul = document.getElementById('editFormerNamesList');
+            if (!ul) return;
+            if (!list.length) {
+                ul.innerHTML = '<li class="text-muted">None recorded.</li>';
+                return;
+            }
+            ul.innerHTML = list.map(f => `
+                <li class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                    <span>${Utils.escapeHtml(f.name)}${f.changed_on ? ` <span class="text-muted">(${Utils.escapeHtml(this.fmtDate(f.changed_on))})</span>` : ''}${f.note ? ` <span class="text-muted">· ${Utils.escapeHtml(f.note)}</span>` : ''}</span>
+                    <button type="button" class="btn btn-sm btn-link text-danger p-0 former-name-remove" data-id="${f.id}" title="Remove">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </li>`).join('');
+        },
+
+        norm(v) { return (v || '').trim().replace(/\s+/g, ' ').toLowerCase(); },
+
+        checkNameChanged() {
+            const box = document.getElementById('editNameChangeBox');
+            if (!box || !this.original) return;
+            const cur = {
+                lastname:  document.getElementById('editLastname')?.value,
+                firstname: document.getElementById('editFirstname')?.value,
+                othername: document.getElementById('editOthername')?.value,
+            };
+            const changed = ['lastname', 'firstname', 'othername'].some(k => this.norm(cur[k]) !== this.norm(this.original[k]));
+            box.style.display = changed ? '' : 'none';
+            const old = `${this.original.lastname || ''} ${this.original.firstname || ''} ${this.original.othername || ''}`.trim();
+            const oldEl = document.getElementById('editNameChangeOld');
+            if (oldEl) oldEl.textContent = 'was ' + old;
+        },
+
+        initEdit(student) {
+            this.studentId = student.id;
+            this.original = { lastname: student.lastname, firstname: student.firstname, othername: student.othername };
+            const keep = document.getElementById('editKeepFormerName');
+            if (keep) keep.checked = true;
+            ['editNameChangedOn', 'editNameChangeNote', 'addFormerLastname', 'addFormerFirstname',
+             'addFormerOthername', 'addFormerChangedOn', 'addFormerNote'].forEach(id => {
+                const el = document.getElementById(id); if (el) el.value = '';
+            });
+            const addForm = document.getElementById('editAddFormerNameForm');
+            if (addForm) addForm.style.display = 'none';
+            this.renderEditList(student.former_names || []);
+            this.checkNameChanged();
+        },
+
+        updateCache(list) {
+            try {
+                const cached = AppState.cache.students.get(String(this.studentId));
+                if (cached) cached.former_names = list;
+            } catch (e) { /* cache is optional */ }
+        },
+
+        async add() {
+            const val = id => (document.getElementById(id)?.value || '').trim();
+            const payload = {
+                old_lastname:  val('addFormerLastname'),
+                old_firstname: val('addFormerFirstname'),
+                old_othername: val('addFormerOthername'),
+                changed_on:    val('addFormerChangedOn') || null,
+                note:          val('addFormerNote') || null,
+            };
+            if (!payload.old_lastname && !payload.old_firstname) {
+                Utils.showError('Enter the former last name or first name.');
+                return;
+            }
+            try {
+                const res = await axios.post(`/student/${this.studentId}/former-names`, payload);
+                this.renderEditList(res.data.former_names || []);
+                this.updateCache(res.data.former_names || []);
+                ['addFormerLastname', 'addFormerFirstname', 'addFormerOthername', 'addFormerChangedOn', 'addFormerNote']
+                    .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+                document.getElementById('editAddFormerNameForm').style.display = 'none';
+            } catch (error) {
+                Utils.showError(Utils.extractErrorMessage(error, 'Failed to add former name.'));
+            }
+        },
+
+        async remove(changeId) {
+            const ok = await Utils.showConfirm('Remove this former name?', 'Searches will no longer find the student by it.', 'Remove');
+            if (!ok) return;
+            try {
+                const res = await axios.delete(`/student/${this.studentId}/former-names/${changeId}`);
+                this.renderEditList(res.data.former_names || []);
+                this.updateCache(res.data.former_names || []);
+            } catch (error) {
+                Utils.showError(Utils.extractErrorMessage(error, 'Failed to remove former name.'));
+            }
+        },
+
+        bind() {
+            ['editLastname', 'editFirstname', 'editOthername'].forEach(id =>
+                document.getElementById(id)?.addEventListener('input', () => this.checkNameChanged()));
+            document.getElementById('editKeepFormerName')?.addEventListener('change', e => {
+                const d = document.getElementById('editNameChangeDetails');
+                if (d) d.style.display = e.target.checked ? '' : 'none';
+            });
+            document.getElementById('editAddFormerNameToggle')?.addEventListener('click', () => {
+                const f = document.getElementById('editAddFormerNameForm');
+                if (f) f.style.display = f.style.display === 'none' ? '' : 'none';
+            });
+            document.getElementById('addFormerNameSave')?.addEventListener('click', () => this.add());
+            document.getElementById('editFormerNamesList')?.addEventListener('click', e => {
+                const btn = e.target.closest('.former-name-remove');
+                if (btn) this.remove(btn.dataset.id);
+            });
+        },
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => FormerNames.bind());
+    } else {
+        FormerNames.bind();
+    }
+
+    // ============================================================================
     // VIEW MODAL MANAGER
     // ============================================================================
     const ViewModalManager = {
@@ -4581,6 +4784,7 @@ use Spatie\Permission\Models\Role;
             // Basic Information
             this.safeSetText('viewFullName', `${student.lastname || ''} ${student.firstname || ''} ${student.othername || ''}`.trim() || '-');
             this.safeSetText('viewFullNameDetail', `${student.lastname || ''} ${student.firstname || ''} ${student.othername || ''}`.trim() || '-');
+            FormerNames.renderView(student.former_names || []);
             this.safeSetText('viewAdmissionNumber', student.admissionNo || '-');
             this.safeSetText('viewAdmissionNo', student.admissionNo || '-');
             this.safeSetText('viewTitle', student.title || '-');
@@ -4993,6 +5197,7 @@ use Spatie\Permission\Models\Role;
                             </div>
                             <div>
                                 <h6 class="mb-1 fw-semibold">${Utils.escapeHtml(student.lastname || '')} ${Utils.escapeHtml(student.firstname || '')}</h6>
+                                ${FormerNames.listLine(student)}
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="badge bg-light text-dark px-2 py-1 rounded-pill">
                                         <i class="fas fa-id-card me-1 text-muted" style="font-size: 10px;"></i>
@@ -5100,6 +5305,7 @@ use Spatie\Permission\Models\Role;
                         <div class="card-header">
                             <div class="header-content">
                                 <h5 class="student-name">${Utils.escapeHtml(student.lastname || '')} ${Utils.escapeHtml(student.firstname || '')}</h5>
+                                ${FormerNames.listLine(student)}
                                 <span class="student-admission">${Utils.escapeHtml(student.admissionNo || 'N/A')}</span>
                             </div>
                             <div class="avatar-container">

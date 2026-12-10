@@ -537,6 +537,7 @@ class SiblingGroupController extends Controller
             $students = Student::where('firstname', 'like', "%{$search}%")
                 ->orWhere('lastname', 'like', "%{$search}%")
                 ->orWhere('admissionNo', 'like', "%{$search}%")
+                ->orWhereIn('id', \App\Models\StudentNameChange::studentIdsMatching($search))
                 ->limit(20)
                 ->get(['id', 'firstname', 'lastname', 'admissionNo']);
 

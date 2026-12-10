@@ -138,7 +138,7 @@ class InstalmentPlanController extends Controller
                               ->orWhereIn('s.id', DB::table('fee_instalment_assignments')->where('plan_id', $plan->id)->select('student_id'))),
         };
         if ($s = trim((string) $request->get('search'))) {
-            $q->where(fn ($w) => $w->where('s.admissionNo', 'like', "%$s%")->orWhereRaw("CONCAT(s.firstname,' ',s.lastname) LIKE ?", ["%$s%"]));
+            $q->where(fn ($w) => $w->where('s.admissionNo', 'like', "%$s%")->orWhereRaw("CONCAT(s.firstname,' ',s.lastname) LIKE ?", ["%$s%"])->orWhereIn('s.id', \App\Models\StudentNameChange::studentIdsMatching($s)));
         }
 
         $students = $q->groupBy('s.id', 's.firstname', 's.lastname', 's.admissionNo')

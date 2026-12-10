@@ -47,14 +47,20 @@ class SearchController extends Controller
                     $q->where('firstname', 'like', "%{$query}%")
                       ->orWhere('lastname', 'like', "%{$query}%")
                       ->orWhere('admissionNo', 'like', "%{$query}%")
-                      ->orWhere(DB::raw("CONCAT(firstname, ' ', lastname)"), 'like', "%{$query}%");
+                      ->orWhere(DB::raw("CONCAT(firstname, ' ', lastname)"), 'like', "%{$query}%")
+                      ->orWhereIn('id', \App\Models\StudentNameChange::studentIdsMatching($query));
                 })
                 ->limit(8)
                 ->get()
-                ->each(function ($student) use (&$results) {
+                ->tap(function ($students) use (&$formerNames) {
+                    $formerNames = \App\Models\StudentNameChange::forStudents($students->pluck('id')->all());
+                })
+                ->each(function ($student) use (&$results, &$formerNames) {
+                    $former = collect($formerNames[$student->id] ?? [])->pluck('name')->implode(', ');
                     $results[] = [
                         'title'     => $student->firstname . ' ' . $student->lastname,
-                        'subtitle'  => 'Student · ' . ($student->admissionNo ?? 'No Admission No'),
+                        'subtitle'  => 'Student · ' . ($student->admissionNo ?? 'No Admission No')
+                                       . ($former !== '' ? ' · formerly ' . $former : ''),
                         'url'       => route('student.show', $student->id),
                         'icon'      => 'mdi-school',
                         'category'  => 'Students',

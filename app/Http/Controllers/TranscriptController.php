@@ -74,7 +74,8 @@ class TranscriptController extends Controller
             ->where(function ($inner) use ($q) {
                 $inner->where('sr.lastname',     'like', "%{$q}%")
                       ->orWhere('sr.firstname',  'like', "%{$q}%")
-                      ->orWhere('sr.admissionNo','like', "%{$q}%");
+                      ->orWhere('sr.admissionNo','like', "%{$q}%")
+                      ->orWhereIn('sr.id', \App\Models\StudentNameChange::studentIdsMatching($q));
             });
 
         if ($sessionId) $query->where('sc.sessionid', $sessionId);

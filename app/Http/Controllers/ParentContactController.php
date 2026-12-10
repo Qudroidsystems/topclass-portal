@@ -207,7 +207,7 @@ class ParentContactController extends Controller
             ->when($classId, fn ($w) => $w->where('sc.schoolclassid', $classId))
             ->when($ids, fn ($w) => $w->whereIn('s.id', $ids))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('s.admissionNo', 'like', "%{$q}%")
-                ->orWhere('s.firstname', 'like', "%{$q}%")->orWhere('s.lastname', 'like', "%{$q}%")))
+                ->orWhere('s.firstname', 'like', "%{$q}%")->orWhere('s.lastname', 'like', "%{$q}%")->orWhereIn('s.id', \App\Models\StudentNameChange::studentIdsMatching($q))))
             ->orderBy('c.schoolclass')->orderBy('a.arm')->orderBy('s.lastname')->orderBy('s.firstname')
             ->get(array_merge([
                 's.id', 's.admissionNo as admission_no',

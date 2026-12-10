@@ -148,7 +148,8 @@ class StudentLeaveController extends Controller
             ->when($request->filled('from'), fn ($x) => $x->where('end_date', '>=', $request->from))
             ->when($request->filled('to'), fn ($x) => $x->where('start_date', '<=', $request->to))
             ->when($request->filled('q'), fn ($x) => $x->whereIn('student_id',
-                DB::table('studentRegistration')->where('firstname', 'like', "%{$request->q}%")->orWhere('lastname', 'like', "%{$request->q}%")->orWhere('admissionNo', 'like', "%{$request->q}%")->pluck('id')));
+                DB::table('studentRegistration')->where('firstname', 'like', "%{$request->q}%")->orWhere('lastname', 'like', "%{$request->q}%")->orWhere('admissionNo', 'like', "%{$request->q}%")
+                    ->orWhereIn('id', \App\Models\StudentNameChange::studentIdsMatching($request->q))->pluck('id')));
 
         return view('student-leave.records', [
             'pagetitle' => 'Student Leave Records',

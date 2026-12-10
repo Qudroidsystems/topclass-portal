@@ -33,7 +33,8 @@ class CertificateController extends Controller
             ->when($request->filled('status'), fn ($x) => $x->where('status', $request->status))
             ->when($request->filled('q'), fn ($x) => $x->whereIn('student_id',
                 DB::table('studentRegistration')->where('firstname', 'like', "%{$request->q}%")
-                    ->orWhere('lastname', 'like', "%{$request->q}%")->orWhere('admissionNo', 'like', "%{$request->q}%")->pluck('id'))
+                    ->orWhere('lastname', 'like', "%{$request->q}%")->orWhere('admissionNo', 'like', "%{$request->q}%")
+                    ->orWhereIn('id', \App\Models\StudentNameChange::studentIdsMatching($request->q))->pluck('id'))
                 ->orWhere('serial', 'like', "%{$request->q}%"))
             ->orderByDesc('id');
 

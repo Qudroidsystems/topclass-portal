@@ -86,7 +86,8 @@ class StudentIdCardController extends Controller
                 $query->where(function ($q) use ($search) {
                     $q->where('studentRegistration.firstname',     'LIKE', "%{$search}%")
                       ->orWhere('studentRegistration.lastname',    'LIKE', "%{$search}%")
-                      ->orWhere('studentRegistration.admissionNo', 'LIKE', "%{$search}%");
+                      ->orWhere('studentRegistration.admissionNo', 'LIKE', "%{$search}%")
+                      ->orWhereIn('studentRegistration.id', \App\Models\StudentNameChange::studentIdsMatching($search));
                 });
             }
 

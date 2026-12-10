@@ -424,6 +424,12 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('student/{id}/registered-terms', [StudentController::class, 'getAllRegisteredTerms'])->name('student.registered-terms');
     Route::get('student/{id}/all-terms', [StudentController::class, 'getAllRegisteredTerms'])->name('student.all-terms');
 
+    // Former names (name changes) of a student
+    Route::post('student/{studentId}/former-names', [\App\Http\Controllers\StudentNameChangeController::class, 'store'])
+        ->whereNumber('studentId')->name('student.former-names.store');
+    Route::delete('student/{studentId}/former-names/{changeId}', [\App\Http\Controllers\StudentNameChangeController::class, 'destroy'])
+        ->whereNumber('studentId')->whereNumber('changeId')->name('student.former-names.destroy');
+
     // Individual student operations
     Route::prefix('student')->name('student.')->group(function () {
         Route::delete('{id}/destroy', [StudentController::class, 'destroy'])->name('destroy');

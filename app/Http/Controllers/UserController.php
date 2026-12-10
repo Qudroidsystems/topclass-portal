@@ -987,7 +987,8 @@ class UserController extends Controller
                 $q->where('sr.admissionNo', 'like', "%{$search}%")
                     ->orWhere('sr.firstname', 'like', "%{$search}%")
                     ->orWhere('sr.lastname', 'like', "%{$search}%")
-                    ->orWhereRaw("CONCAT(sr.firstname, ' ', sr.lastname) LIKE ?", ["%{$search}%"]);
+                    ->orWhereRaw("CONCAT(sr.firstname, ' ', sr.lastname) LIKE ?", ["%{$search}%"])
+                    ->orWhereIn('sr.id', \App\Models\StudentNameChange::studentIdsMatching($search));
             });
         }
 
