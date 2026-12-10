@@ -454,7 +454,7 @@ body {
     <div class="student-photo-cell">
         <img src="{{ $student->picture ? asset('storage/student_avatars/'.basename($student->picture)) : asset('storage/student_avatars/unnamed.jpg') }}"
              alt="Photo"
-             onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
+             onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
     </div>
     <div class="student-info-cell">
         <div class="student-info-grid">

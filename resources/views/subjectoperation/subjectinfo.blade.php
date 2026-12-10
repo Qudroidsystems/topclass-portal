@@ -40,7 +40,7 @@
                                      alt="{{ $studentdata->first()->firstname ?? '' }} {{ $studentdata->first()->lastname ?? '' }}"
                                      class="rounded-circle border border-4 border-white shadow"
                                      style="width:110px;height:110px;object-fit:cover;"
-                                     onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
+                                     onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
                             </div>
                             <h5 class="text-white fw-bold mb-1">{{ $studentdata->first()->firstname ?? '' }} {{ $studentdata->first()->lastname ?? '' }}</h5>
                             <div class="d-flex justify-content-center gap-2 flex-wrap mt-2">
@@ -180,7 +180,7 @@
                                                              alt=""
                                                              class="rounded-circle border"
                                                              style="width:30px;height:30px;object-fit:cover;"
-                                                             onerror="this.src='{{ asset('storage/staff_avatars/default.png') }}'">
+                                                             onerror="this.onerror=null;this.src='{{ asset('storage/staff_avatars/default.png') }}'">
                                                         <div class="fw-medium small">{{ $sc->title ?? '' }} {{ $sc->name ?? '' }}</div>
                                                     </div>
                                                 </td>

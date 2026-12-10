@@ -16,7 +16,7 @@
                     <img src="{{ $user->avatar_url }}"
                          alt="{{ $user->name }}"
                          class="rounded-circle avatar-xs"
-                         onerror="this.src='https://ui-avatars.com/api/?name={{ urlencode($user->name) }}&color=7F9CF5&background=EBF4FF'">
+                         onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($user->name) }}&color=7F9CF5&background=EBF4FF'">
                 </div>
                 <div>
                     <h6 class="mb-0">

@@ -99,7 +99,7 @@
                             <div class="d-flex align-items-center gap-3">
                                 <img id="selStudentImg" src="" class="rounded-circle"
                                      style="width:56px;height:56px;object-fit:cover;border:3px solid #bfdbfe;"
-                                     onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
+                                     onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
                                 <div>
                                     <div class="fw-bold" id="selStudentName" style="font-size:15px;color:#1e3a5f;"></div>
                                     <div class="text-muted" id="selStudentAdm" style="font-size:12px;"></div>
@@ -329,7 +329,7 @@ function renderSearchResults(students) {
         div.onmouseleave = () => div.style.background = '';
         div.innerHTML = `
             <img src="${img}" class="rounded-circle" style="width:38px;height:38px;object-fit:cover;border:2px solid #e2e8f0;"
-                 onerror="this.src='/storage/student_avatars/unnamed.jpg'">
+                 onerror="this.onerror=null;this.src='/storage/student_avatars/unnamed.jpg'">
             <div class="flex-grow-1">
                 <div class="fw-bold" style="font-size:13px;">${s.lastname}, ${s.firstname} ${s.othername || ''}</div>
                 <div class="text-muted" style="font-size:11px;">${s.admissionno} &nbsp;·&nbsp; ${s.schoolclass || ''} ${s.arm || ''}</div>

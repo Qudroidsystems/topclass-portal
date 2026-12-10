@@ -379,11 +379,13 @@ class SubjectOperationController extends Controller
     {
         try {
             $validated = $request->validate([
-                'class_id'   => ['required', 'integer', 'exists:schoolclass,id'],
-                'session_id' => ['required', 'integer', 'exists:schoolsession,id'],
-                'term_id'    => ['nullable', 'integer', 'exists:schoolterm,id'],
+                'class_id'   => ['required', 'integer'],
+                'session_id' => ['required', 'integer'],
+                'term_id'    => ['nullable', 'integer'],
             ]);
 
+            // Existence is checked below with plain lookups so a missing class,
+            // session or term gives a clear message instead of a bare 422.
             $classInfo = Schoolclass::leftJoin('schoolarm', 'schoolarm.id', '=', 'schoolclass.arm')
                 ->where('schoolclass.id', $validated['class_id'])
                 ->select([
@@ -398,6 +400,9 @@ class SubjectOperationController extends Controller
             }
 
             $sessionInfo = Schoolsession::find($validated['session_id']);
+            if (!$sessionInfo) {
+                return response()->json(['success' => false, 'message' => 'Session not found.'], 404);
+            }
 
             $terms = !empty($validated['term_id'])
                 ? Schoolterm::where('id', $validated['term_id'])->get()
@@ -517,7 +522,9 @@ class SubjectOperationController extends Controller
             return response()->json(['success' => true, 'data' => $processedData]);
 
         } catch (ValidationException $e) {
-            return response()->json(['success' => false, 'message' => 'Invalid parameters.', 'errors' => $e->errors()], 422);
+            Log::warning('registeredClasses validation failed', ['input' => $request->query(), 'errors' => $e->errors()]);
+            $first = collect($e->errors())->flatten()->first();
+            return response()->json(['success' => false, 'message' => 'Invalid parameters' . ($first ? ': ' . $first : '.'), 'errors' => $e->errors()], 422);
         } catch (\Exception $e) {
             Log::error('Error fetching registered classes', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);

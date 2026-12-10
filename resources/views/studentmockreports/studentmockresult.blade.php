@@ -186,7 +186,7 @@
                 <td width="18%" style="text-align:right; padding:6px 8px; vertical-align:middle;">
                     <div class="smr-photo" style="margin-left:auto;">
                         <img src="{{ $studentPhotoUrl }}" alt="Student Photo"
-                             onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
+                             onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
                     </div>
                 </td>
             </tr>

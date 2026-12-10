@@ -32,7 +32,7 @@
                          width="36" height="36"
                          class="student-row-avatar rounded-circle flex-shrink-0"
                          style="object-fit:cover;"
-                         onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
+                         onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
                 @else
                     <span class="rounded-circle bg-secondary d-inline-flex align-items-center justify-content-center flex-shrink-0 student-row-avatar"
                           style="width:36px;height:36px;font-size:13px;color:#fff;">

@@ -33,7 +33,7 @@
                          alt="{{ $fullName }}"
                          class="rounded-circle avatar-sm"
                          data-image="{{ $photo }}"
-                         onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
+                         onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
                 </div>
                 <div>
                     <h6 class="mb-0">

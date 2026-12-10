@@ -130,7 +130,7 @@
                                         <div class="d-flex align-items-center gap-2">
                                             <img src="{{ $img }}" class="rounded-circle"
                                                  style="width:34px;height:34px;object-fit:cover;border:2px solid #e2e8f0;"
-                                                 onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
+                                                 onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
                                             <div>
                                                 <div class="fw-semibold" style="font-size:13px;">{{ $s->lname }} {{ $s->fname }}</div>
                                                 <div class="text-muted" style="font-size:11px;">{{ $s->admissionno }}</div>

@@ -316,7 +316,7 @@
 <div id="scoreTooltip">
     <div class="tip-top">
         <img id="stAvatar" class="tip-avatar" src="" alt=""
-             onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
+             onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
         <div style="min-width:0;">
             <div class="tip-name" id="stName">—</div>
             <div class="tip-adm"  id="stMeta">—</div>
@@ -857,7 +857,7 @@
                                          style="width:34px;height:34px;object-fit:cover;border:2px solid var(--ss-border);cursor:pointer;"
                                          data-bs-toggle="modal" data-bs-target="#imageViewModal"
                                          data-image="{{ $avatarUrl }}"
-                                         onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
+                                         onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
                                     <div>
                                         <span class="fw-semibold d-block" style="font-size:12.5px;">
                                             {{ $broadsheet->lname ?? '' }}, {{ $broadsheet->fname ?? '' }}
@@ -1150,7 +1150,7 @@
             <div class="modal-header">
                 <div class="d-flex align-items-center gap-3">
                     <img id="modalStudentAvatar" src="" alt="Student" class="student-avatar-large"
-                         onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
+                         onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
                     <div>
                         <h5 class="modal-title" id="modalStudentName">Student Name</h5>
                         <p class="mb-0 text-white-50" id="modalStudentAdmission">Admission No: -</p>

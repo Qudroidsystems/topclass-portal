@@ -129,7 +129,7 @@
                                                         <img src="{{ $student->picture ? asset('storage/student_avatars/' . basename($student->picture)) : asset('storage/student_avatars/unnamed.jpg') }}"
                                                              alt="{{ $student->lastname }} {{ $student->firstname }}"
                                                              class="rounded-circle" width="40" height="40"
-                                                             onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
+                                                             onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
                                                     </td>
                                                     <td>
                                                         <strong>{{ $student->lastname }}</strong> {{ $student->firstname }}

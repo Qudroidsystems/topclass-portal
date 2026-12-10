@@ -274,7 +274,7 @@
 <div id="srmTooltip">
   <div class="tip-top">
     <img id="stAvatar" class="tip-avatar" src="" alt=""
-         onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
+         onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
     <div style="min-width:0">
       <div class="tip-name" id="stName">—</div>
       <div class="tip-adm"  id="stMeta">—</div>

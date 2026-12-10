@@ -918,7 +918,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f1f5f9; }
                                  data-image="{{ $student->picture ? asset('storage/student_avatars/'.basename($student->picture)) : asset('storage/student_avatars/unnamed.jpg') }}"
                                  data-name="{{ $formattedName }}"
                                  data-admission="{{ $student->admissionno }}"
-                                 onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
+                                 onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
                             <button type="button" class="student-name-btn"
                                 onclick="openProfileDrawer({{ $student->stid }}, {{ $schoolclassid }}, {{ $sessionid }}, {{ $termid }}, '{{ $student->picture ? asset('storage/student_avatars/'.basename($student->picture)) : asset('storage/student_avatars/unnamed.jpg') }}')">
                                 {{ $formattedName }}

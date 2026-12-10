@@ -604,7 +604,7 @@ select.r-input {
                                 box-shadow:0 20px 60px rgba(0,0,0,.4);
                                 border:4px solid rgba(255,255,255,.9);
                                 animation:scaleIn .3s ease;"
-                         onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
+                         onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
                     <div id="zoomedStudentName"
                          style="color:#fff;margin-top:16px;font-size:15px;font-weight:700;
                                 background:rgba(0,0,0,.5);padding:7px 20px;

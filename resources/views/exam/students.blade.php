@@ -154,7 +154,7 @@
                                                         <img src="{{ $student->picture ? asset('storage/student_avatars/' . basename($student->picture)) : asset('storage/student_avatars/unnamed.jpg') }}"
                                                              alt="{{ $student->lastname }} {{ $student->firstname }}"
                                                              class="rounded-circle avatar-xs"
-                                                             onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
+                                                             onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
                                                     </td>
                                                     <td>{{ $student->lastname }} {{ $student->firstname }}
                                                         @if(!empty($student->offline_sync_id))

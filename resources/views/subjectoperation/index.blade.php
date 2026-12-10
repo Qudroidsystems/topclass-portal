@@ -482,7 +482,7 @@
                             </div>
                             <div class="modal-body text-center">
                                 <img id="enlargedImage" src="" alt="Student photo" class="img-fluid"
-                                    onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
+                                    onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
                             </div>
                         </div>
                     </div>
@@ -1559,7 +1559,7 @@ function renderSnapshotDetailTable(rows, assessmentHeaders) {
 
         html += `<tr data-archive-id="${row.archive_id}" data-search="${escapeHtml(searchKey)}">
             <td><div class="form-check mb-0"><input class="form-check-input detail-chk" type="checkbox" value="${row.archive_id}" aria-label="Select ${escapeHtml(name)}"></div></td>
-            <td><div class="d-flex align-items-center gap-2"><img src="${pic}" class="rounded-circle" style="width:34px;height:34px;object-fit:cover;border:2px solid #e9ecef;" alt="" onerror="this.src='${AVATAR_URL}/student_avatars/unnamed.jpg'"><span class="fw-medium">${escapeHtml(name)}</span></div></td>
+            <td><div class="d-flex align-items-center gap-2"><img src="${pic}" class="rounded-circle" style="width:34px;height:34px;object-fit:cover;border:2px solid #e9ecef;" alt="" onerror="this.onerror=null;this.src='${AVATAR_URL}/student_avatars/unnamed.jpg'"><span class="fw-medium">${escapeHtml(name)}</span></div></td>
             <td class="text-muted small">${escapeHtml(row.admissionno ?? '—')}</td>
             <td>${genderBadge}</td>
             ${scoreCells}

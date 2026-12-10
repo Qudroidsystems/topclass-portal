@@ -138,7 +138,7 @@
                             <div style="background:#1e3a5f;padding:16px;display:flex;align-items:center;flex-shrink:0;">
                                 <img src="{{ $student->picture ? asset('storage/student_avatars/'.basename($student->picture)) : asset('storage/student_avatars/unnamed.jpg') }}"
                                      style="width:90px;height:90px;object-fit:cover;border-radius:50%;border:3px solid white;"
-                                     onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
+                                     onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'">
                             </div>
                             <div style="padding:14px 20px;background:#f8fafc;flex:1;">
                                 <div class="row g-2">

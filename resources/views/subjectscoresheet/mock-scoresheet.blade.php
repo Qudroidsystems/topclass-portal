@@ -238,7 +238,7 @@ th.sort:hover { background-color: rgba(0,0,0,.05); }
                                                                  data-image="{{ $broadsheet->picture
                                                                     ? asset('storage/student_avatars/' . basename($broadsheet->picture))
                                                                     : asset('storage/student_avatars/unnamed.jpg') }}"
-                                                                 onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
+                                                                 onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
                                                         </div>
                                                         <div class="d-flex flex-column">
                                                             <span class="fw-bold">{{ $broadsheet->lname ?? '' }}</span>
@@ -435,7 +435,7 @@ th.sort:hover { background-color: rgba(0,0,0,.05); }
                         </div>
                         <div class="modal-body text-center">
                             <img id="enlargedImage" src="" alt="Student Image" class="img-fluid"
-                                 onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
+                                 onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}';">
                         </div>
                     </div>
                 </div>

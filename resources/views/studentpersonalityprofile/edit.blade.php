@@ -157,7 +157,7 @@
                                                      data-admissionno="{{ $students[0]->admissionNo }}"
                                                      data-file-exists="{{ $fileExists ? 'true' : 'false' }}"
                                                      data-default-exists="{{ $defaultImageExists ? 'true' : 'false' }}"
-                                                     onerror="this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'; console.log('Image failed to load for admissionno: {{ $students[0]->admissionNo ?? 'unknown' }}, picture: {{ $students[0]->picture ?? 'none' }}');" />
+                                                     onerror="this.onerror=null;this.src='{{ asset('storage/student_avatars/unnamed.jpg') }}'; console.log('Image failed to load for admissionno: {{ $students[0]->admissionNo ?? 'unknown' }}, picture: {{ $students[0]->picture ?? 'none' }}');" />
                                             </div>
                                             <!-- Student Information -->
                                             <div class="d-flex flex-column flex-grow-1 pe-8">
