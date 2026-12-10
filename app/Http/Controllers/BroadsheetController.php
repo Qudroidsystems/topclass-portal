@@ -156,8 +156,7 @@ class BroadsheetController extends Controller
                 $matchingClasses = Schoolclass::where('schoolclass', $classgroup)->get();
                 $classIds        = $matchingClasses->pluck('id')->toArray();
 
-                $count = Studentclass::whereIn('schoolclassid', $classIds)
-                    ->where('sessionid', $sessionid)
+                $count = Studentclass::enrolledIn($classIds, $sessionid, $request->input('termid'))
                     ->count();
 
                 return response()->json([
@@ -171,8 +170,7 @@ class BroadsheetController extends Controller
                 return response()->json(['success' => false, 'message' => 'Missing parameters'], 400);
             }
 
-            $students = Studentclass::where('schoolclassid', $schoolclassid)
-                ->where('sessionid', $sessionid)
+            $students = Studentclass::enrolledIn($schoolclassid, $sessionid, $request->input('termid'))
                 ->leftJoin('studentRegistration', 'studentRegistration.id', '=', 'studentclass.studentId')
                 ->leftJoin('studentpicture', 'studentpicture.studentid', '=', 'studentRegistration.id')
                 ->select([
@@ -596,8 +594,7 @@ class BroadsheetController extends Controller
             ];
         }
 
-        $studentIds = Studentclass::where('schoolclassid', $schoolclassid)
-            ->where('sessionid', $sessionid)
+        $studentIds = Studentclass::enrolledIn($schoolclassid, $sessionid, $termid)
             ->pluck('studentId')
             ->map(fn ($v) => (int) $v)
             ->toArray();
@@ -655,12 +652,11 @@ class BroadsheetController extends Controller
         string $gradeBasis      = 'cum',
         bool   $lite            = false
     ): array {
-        $query = Studentclass::where('sessionid', $sessionid);
-        if ($schoolclassid) {
-            $query->where('schoolclassid', $schoolclassid);
-        } else {
-            $query->whereIn('schoolclassid', $classIds ?? []);
-        }
+        $query = Studentclass::enrolledIn(
+            $schoolclassid ? [$schoolclassid] : ($classIds ?? []),
+            $sessionid,
+            $schoolterm ? $schoolterm->id : null
+        );
 
         $studentInfoRows = $query
             ->join('studentRegistration', 'studentRegistration.id', '=', 'studentclass.studentId')
@@ -1313,9 +1309,8 @@ class BroadsheetController extends Controller
             ];
         }
 
-        $studentClassRecords = Studentclass::whereIn('schoolclassid', $classIds)
-            ->where('sessionid', $sessionid)
-            ->get(['studentId', 'schoolclassid']);
+        $studentClassRecords = Studentclass::enrolledIn($classIds, $sessionid, $termid)
+            ->get(['studentclass.studentId', 'studentclass.schoolclassid']);
 
         $studentClassMap = [];
         foreach ($studentClassRecords as $r) {

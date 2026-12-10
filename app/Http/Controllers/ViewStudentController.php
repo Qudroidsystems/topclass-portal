@@ -34,10 +34,11 @@ class ViewStudentController extends Controller
     {
         $pagetitle = "My Class Students";
 
-        $query = Studentclass::query()
-            ->where('schoolclassid', $request->input('schoolclassid'))
-            // ->where('termid', $request->input('termid'))
-            ->where('sessionid', $request->input('sessionid'))
+        $query = Studentclass::enrolledIn(
+                $request->input('schoolclassid'),
+                $request->input('sessionid'),
+                $request->input('termid')
+            )
             ->leftJoin('studentRegistration', 'studentRegistration.id', '=', 'studentclass.studentId')
             ->leftJoin('studentpicture', 'studentpicture.studentid', '=', 'studentRegistration.id');
 
@@ -71,21 +72,22 @@ class ViewStudentController extends Controller
             'studentpicture.picture as picture',
         ])->latest('studentclass.created_at')->get();
 
-        $studentcount = Studentclass::where('schoolclassid', $request->input('schoolclassid'))
-            ->where('sessionid', $request->input('sessionid'))
-            ->where('termid', $request->input('termid'))->count();
+        // Counts of the unfiltered class list (one row per student)
+        $studentcount = Studentclass::enrolledIn(
+                $request->input('schoolclassid'), $request->input('sessionid'), $request->input('termid')
+            )->count();
 
-        $male = Studentclass::where('schoolclassid', $request->input('schoolclassid'))
+        $male = Studentclass::enrolledIn(
+                $request->input('schoolclassid'), $request->input('sessionid'), $request->input('termid')
+            )
             ->leftJoin('studentRegistration', 'studentRegistration.id', '=', 'studentclass.studentId')
-            ->where('sessionid', $request->input('sessionid'))
-            ->where('termid', $request->input('termid'))
-            ->where('gender', 'Male')->count();
+            ->where('studentRegistration.gender', 'Male')->count();
 
-        $female = Studentclass::where('schoolclassid', $request->input('schoolclassid'))
+        $female = Studentclass::enrolledIn(
+                $request->input('schoolclassid'), $request->input('sessionid'), $request->input('termid')
+            )
             ->leftJoin('studentRegistration', 'studentRegistration.id', '=', 'studentclass.studentId')
-            ->where('sessionid', $request->input('sessionid'))
-            ->where('termid', $request->input('termid'))
-            ->where('gender', 'Female')->count();
+            ->where('studentRegistration.gender', 'Female')->count();
 
         $session = Schoolsession::where('id', $request->input('sessionid'))->get();
         $term = Schoolterm::where('id', $request->input('termid'))->get();

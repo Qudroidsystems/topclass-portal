@@ -55,6 +55,43 @@ public function armRelation()
             ->groupBy('studentId');
     }
 
+    /**
+     * Limit a studentclass query to ONE row per student: the class each
+     * student is in for the given term. A student has a row per term (terms
+     * 1-3 are written separately), so filtering by class + session alone
+     * lists each student two or three times. For each student this keeps
+     * the latest row at or before $termId (so a student with no row for the
+     * exact term still shows, and one who moved class mid-session only shows
+     * in the class they were in by that term). Without a term it keeps the
+     * latest row of the session.
+     *
+     *   Studentclass::enrolledIn($classId, $sessionId, $termId)->...
+     */
+    public function scopeEnrolledIn($query, $schoolclassIds, $sessionId, $termId = null)
+    {
+        $term = $termId ? (int) $termId : null;
+
+        return $query
+            ->whereIn('studentclass.schoolclassid', (array) $schoolclassIds)
+            ->where('studentclass.sessionid', $sessionId)
+            ->when($term, fn ($q) => $q->whereRaw('CAST(studentclass.termid AS UNSIGNED) <= ?', [$term]))
+            ->whereNotExists(function ($sub) use ($term) {
+                $sub->select(DB::raw(1))
+                    ->from('studentclass as sc_later')
+                    ->whereColumn('sc_later.studentId', 'studentclass.studentId')
+                    ->whereColumn('sc_later.sessionid', 'studentclass.sessionid')
+                    ->where(function ($q) {
+                        // a later term, or a duplicate row of the same term
+                        $q->whereRaw('CAST(sc_later.termid AS UNSIGNED) > CAST(studentclass.termid AS UNSIGNED)')
+                          ->orWhere(function ($q2) {
+                              $q2->whereRaw('CAST(sc_later.termid AS UNSIGNED) = CAST(studentclass.termid AS UNSIGNED)')
+                                 ->whereColumn('sc_later.id', '>', 'studentclass.id');
+                          });
+                    })
+                    ->when($term, fn ($q) => $q->whereRaw('CAST(sc_later.termid AS UNSIGNED) <= ?', [$term]));
+            });
+    }
+
     public function term()
     {
         return $this->belongsTo(Schoolterm::class, 'termid', 'id');
