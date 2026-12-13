@@ -256,6 +256,10 @@ class CourseController extends Controller
             'quiz_weight'                 => 'nullable|integer|min:0|max:100',
             'assignment_weight'           => 'nullable|integer|min:0|max:100',
             'fees_gate'                   => 'nullable|boolean',
+            'holiday_programme'           => 'nullable|boolean',
+            'holiday_from'                => 'nullable|required_if:holiday_programme,1|date',
+            'holiday_until'               => 'nullable|required_if:holiday_programme,1|date|after_or_equal:holiday_from',
+            'holiday_weekly_minutes'      => 'nullable|integer|min:0|max:3000',
         ]);
         $v['allow_self_enroll'] = $request->boolean('allow_self_enroll');
         $v['is_published']      = $request->boolean('is_published');
@@ -264,8 +268,14 @@ class CourseController extends Controller
             'quiz_weight'       => (int) $request->input('quiz_weight', 50),
             'assignment_weight' => (int) $request->input('assignment_weight', 50),
             'fees_gate'         => $request->boolean('fees_gate'),
+            // holiday / vacation programme
+            'holiday_programme'      => $request->boolean('holiday_programme'),
+            'holiday_from'           => $request->input('holiday_from') ?: null,
+            'holiday_until'          => $request->input('holiday_until') ?: null,
+            'holiday_weekly_minutes' => (int) $request->input('holiday_weekly_minutes', 120),
         ];
-        unset($v['cover'], $v['quiz_weight'], $v['assignment_weight'], $v['fees_gate']);
+        unset($v['cover'], $v['quiz_weight'], $v['assignment_weight'], $v['fees_gate'],
+              $v['holiday_programme'], $v['holiday_from'], $v['holiday_until'], $v['holiday_weekly_minutes']);
         return $v;
     }
 

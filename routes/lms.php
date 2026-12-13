@@ -7,6 +7,7 @@ use App\Http\Controllers\Lms\EngagementController;
 use App\Http\Controllers\Lms\EnrollmentController;
 use App\Http\Controllers\Lms\GradebookController;
 use App\Http\Controllers\Lms\LearnController;
+use App\Http\Controllers\Lms\LearningMonitorController;
 use App\Http\Controllers\Lms\ParentLmsController;
 use App\Http\Controllers\Lms\QuestionBankController;
 use App\Http\Controllers\Lms\QuizController;
@@ -31,12 +32,21 @@ Route::middleware('auth')->group(function () {
         Route::get('/{course}/lesson/{lesson}', [LearnController::class, 'lesson'])->whereNumber(['course', 'lesson'])->name('lesson');
         Route::get('/{course}/lesson/{lesson}/media', [LearnController::class, 'lessonMedia'])->whereNumber(['course', 'lesson'])->name('lesson.media');
         Route::post('/{course}/lesson/{lesson}/complete', [LearnController::class, 'completeLesson'])->whereNumber(['course', 'lesson'])->name('lesson.complete');
+        Route::post('/{course}/lesson/{lesson}/heartbeat', [LearningMonitorController::class, 'heartbeat'])->whereNumber(['course', 'lesson'])->name('lesson.heartbeat');
         Route::post('/{course}/assignment/{assignment}/submit', [LearnController::class, 'submitAssignment'])->whereNumber(['course', 'assignment'])->name('assignment.submit');
         Route::get('/{course}/quiz/{quiz}', [LearnController::class, 'takeQuiz'])->whereNumber(['course', 'quiz'])->name('quiz');
         Route::post('/{course}/quiz/{quiz}/submit', [LearnController::class, 'submitQuiz'])->whereNumber(['course', 'quiz'])->name('quiz.submit');
         Route::get('/{course}/quiz/{quiz}/result/{attempt}', [LearnController::class, 'quizResult'])->whereNumber(['course', 'quiz', 'attempt'])->name('quiz.result');
         Route::post('/{course}/discussion', [LearnController::class, 'postDiscussion'])->whereNumber('course')->name('discussion.store');
         Route::delete('/{course}/discussion/{discussion}', [LearnController::class, 'destroyDiscussion'])->whereNumber(['course', 'discussion'])->name('discussion.destroy');
+    });
+
+    // ── Learning Monitor (teachers: own courses · admins: all) ───────────
+    Route::prefix('learning-monitor')->name('lms.monitor.')->group(function () {
+        Route::get('/', [LearningMonitorController::class, 'index'])->name('index');
+        Route::get('/data', [LearningMonitorController::class, 'data'])->name('data');
+        Route::get('/student/{student}', [LearningMonitorController::class, 'student'])->whereNumber('student')->name('student');
+        Route::post('/remind', [LearningMonitorController::class, 'remind'])->name('remind');
     });
 
     // ── Parent visibility ───────────────────────────────────────────────

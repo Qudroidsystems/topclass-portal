@@ -12,6 +12,7 @@ use App\Models\LmsLesson;
 use App\Models\LmsLessonProgress;
 use App\Models\LmsQuiz;
 use App\Models\LmsQuizAttempt;
+use App\Services\Lms\ActivityService;
 use App\Services\Lms\EnrollmentService;
 use App\Services\Lms\ProgressService;
 use App\Services\Messaging\PortalNotifier;
@@ -31,7 +32,8 @@ class LearnController extends Controller
 
     public function __construct(
         protected ProgressService $progress,
-        protected EnrollmentService $enroller
+        protected EnrollmentService $enroller,
+        protected ActivityService $activity
     ) {
         $this->middleware('auth');
     }
@@ -49,9 +51,13 @@ class LearnController extends Controller
             ->select('c.*', 'e.progress_percent', 'e.status as enrol_status')
             ->get();
 
+        $hub = ['ready' => false];
+        try { $hub = $this->activity->hub($sid, $rows); } catch (\Throwable $e) { report($e); }
+
         return view('lms.learn.my-courses', [
             'pagetitle' => 'My Learning',
             'rows'      => $rows,
+            'hub'       => $hub,
             'catalog'   => $this->catalogQuery($sid)->limit(12)->get(),
         ]);
     }
@@ -91,6 +97,7 @@ class LearnController extends Controller
             ->where('completed', true)->pluck('lesson_id')->map(fn ($v) => (int) $v)->all() : [];
 
         $enrol = $sid ? $course->enrollments()->where('student_id', $sid)->first() : null;
+        if ($sid) $this->activity->log($sid, 'view_course', $course->id);
 
         return view('lms.learn.show', [
             'pagetitle'     => $course->title,
@@ -134,6 +141,7 @@ class LearnController extends Controller
         }
 
         $quizzes = $lesson->quizzes()->where('is_published', true)->get();
+        if ($enrolled) $this->activity->log($sid, 'view_lesson', $course->id, $lesson->id);
 
         $discussions = LmsDiscussion::with('author', 'replies.author')
             ->where('course_id', $course->id)->where('lesson_id', $lesson->id)
@@ -184,7 +192,11 @@ class LearnController extends Controller
         abort_unless($lesson->course_id === $course->id, 404);
         $sid = $this->ensureEnrolled($course);
         $completed = $request->boolean('completed', true);
+        $wasDone = LmsLessonProgress::where('lesson_id', $lesson->id)->where('student_id', $sid)->where('completed', true)->exists();
         $this->progress->markLesson($course, $lesson, $sid, $completed);
+        if ($completed && !$wasDone) {
+            $this->activity->log($sid, 'complete_lesson', $course->id, $lesson->id, ['title' => $lesson->title]);
+        }
         return back()->with('success', $completed ? 'Lesson marked complete.' : 'Lesson marked incomplete.');
     }
 
@@ -207,6 +219,7 @@ class LearnController extends Controller
         $sub = LmsAssignmentSubmission::firstOrNew([
             'assignment_id' => $assignment->id, 'student_id' => $sid,
         ]);
+        $firstSubmission = !$sub->exists;
         if ($assignment->allow_text) $sub->body = $request->input('body');
         if ($assignment->allow_file && $request->hasFile('file')) {
             if ($sub->file_path) Storage::disk('public')->delete($sub->file_path);
@@ -219,6 +232,11 @@ class LearnController extends Controller
         $sub->graded_at = null;
         $sub->submitted_at = now();
         $sub->save();
+
+        $onTime = !$assignment->due_at || now()->lte($assignment->due_at);
+        $this->activity->log($sid, 'submit_assignment', $course->id, $assignment->lesson_id ?? null,
+            ['title' => $assignment->title, 'on_time' => $onTime, 'resubmission' => !$firstSubmission],
+            $firstSubmission ? ActivityService::POINTS['submit_assignment'] + ($onTime ? 5 : 0) : 0);
 
         return back()->with('success', 'Assignment submitted.');
     }
@@ -295,6 +313,7 @@ class LearnController extends Controller
         // Only decide pass/fail once no manual grading is pending.
         $passed = !$needsReview && $percent >= (int) $quiz->pass_mark;
 
+        $passedBefore = LmsQuizAttempt::where('quiz_id', $quiz->id)->where('student_id', $sid)->where('passed', true)->exists();
         $attempt = LmsQuizAttempt::create([
             'quiz_id'      => $quiz->id,
             'student_id'   => $sid,
@@ -309,6 +328,11 @@ class LearnController extends Controller
             'started_at'   => $request->input('started_at') ? now()->parse($request->input('started_at')) : now(),
             'submitted_at' => now(),
         ]);
+
+        $bonus = (!$passedBefore && $passed ? 15 : 0) + (!$passedBefore && $percent >= 90 && !$needsReview ? 10 : 0);
+        $this->activity->log($sid, 'quiz_attempt', $course->id, $quiz->lesson_id,
+            ['title' => $quiz->title, 'percent' => $percent, 'passed' => $passed, 'attempt' => $attempt->attempt_no, 'needs_review' => $needsReview],
+            ($attempt->attempt_no <= 3 ? ActivityService::POINTS['quiz_attempt'] : 0) + $bonus);
 
         // auto-complete the lesson only for a clean pass (no pending manual grade)
         if ($passed && $quiz->lesson_id) {
@@ -367,6 +391,10 @@ class LearnController extends Controller
             'parent_id' => $data['parent_id'] ?? null,
             'body'      => $data['body'],
         ]);
+
+        if ($sid = $this->currentStudentId()) {
+            $this->activity->log($sid, 'discussion', $course->id, $post->lesson_id, ['reply' => (bool) $parent]);
+        }
 
         // notify the parent author on a reply
         if ($parent && $parent->user_id !== Auth::id()) {

@@ -10,6 +10,7 @@
             <a href="{{ route('lms.learn.show', $course) }}" class="action-btn btn-go" target="_blank"><i class="ri-eye-line"></i>Preview</a>
             <a href="{{ route('lms.enrollments.index', $course) }}" class="action-btn btn-go"><i class="ri-group-line"></i>Learners</a>
             <a href="{{ route('lms.gradebook.show', $course) }}" class="action-btn btn-go"><i class="ri-bar-chart-box-line"></i>Gradebook</a>
+            @if(Route::has('lms.monitor.index'))<a href="{{ route('lms.monitor.index', ['course' => $course->id]) }}" class="action-btn btn-go"><i class="ri-pulse-line"></i>Activity</a>@endif
             <a href="{{ route('lms.courses.edit', $course) }}" class="action-btn btn-go"><i class="ri-edit-line"></i>Edit</a>
             <form method="POST" action="{{ route('lms.courses.duplicate', $course) }}" class="d-inline" onsubmit="return confirm('Make a draft copy of this course (content only, no learners)?')">@csrf
                 <button class="action-btn btn-go"><i class="ri-file-copy-line"></i>Duplicate</button>

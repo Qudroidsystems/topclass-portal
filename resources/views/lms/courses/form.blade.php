@@ -79,6 +79,26 @@
                     </div>
                 </x-cb.card>
 
+                @php $hs = $course->exists ? ($course->settings ?? []) : []; @endphp
+                <x-cb.card title="Holiday programme" icon="ri-sun-cloudy-line">
+                    <div class="form-check form-switch mb-2">
+                        <input type="hidden" name="holiday_programme" value="0">
+                        <input class="form-check-input" type="checkbox" name="holiday_programme" value="1" id="holidayProg"
+                               @checked(old('holiday_programme', $hs['holiday_programme'] ?? false))
+                               onchange="document.getElementById('holidayFields').style.display = this.checked ? '' : 'none'">
+                        <label class="form-check-label small" for="holidayProg">This is vacation / holiday work</label>
+                    </div>
+                    <div id="holidayFields" style="{{ old('holiday_programme', $hs['holiday_programme'] ?? false) ? '' : 'display:none' }}">
+                        <div class="row g-2">
+                            <div class="col-6"><label class="form-label small">From</label><input type="date" name="holiday_from" class="form-control" value="{{ old('holiday_from', $hs['holiday_from'] ?? '') }}"></div>
+                            <div class="col-6"><label class="form-label small">Until</label><input type="date" name="holiday_until" class="form-control" value="{{ old('holiday_until', $hs['holiday_until'] ?? '') }}"></div>
+                        </div>
+                        <label class="form-label small mt-2">Weekly study target (minutes)</label>
+                        <input type="number" min="0" max="3000" step="10" name="holiday_weekly_minutes" class="form-control" value="{{ old('holiday_weekly_minutes', $hs['holiday_weekly_minutes'] ?? 120) }}">
+                        <div class="form-text">Students see a countdown and a weekly goal on My Learning; teachers track the holiday period in the Learning Monitor.</div>
+                    </div>
+                </x-cb.card>
+
                 <x-cb.card title="Grade weighting" icon="ri-scales-3-line">
                     @php $gw = $course->exists ? $course->gradeWeights() : ['quiz'=>50,'assignment'=>50]; @endphp
                     <div class="row g-2">

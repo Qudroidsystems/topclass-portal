@@ -136,4 +136,31 @@
         </div>
     </div>
 </div></div></div>
+@if($studentId)
+<script>
+/* Study-time tracker: counts only while this tab is visible AND the learner is
+   active (mouse/keys/scroll/touch in the last 2 minutes) or a video is playing. */
+(function () {
+    const URL = @json(route('lms.learn.lesson.heartbeat', [$course, $lesson]));
+    const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || @json(csrf_token());
+    const BEAT = 30, IDLE = 120;
+    let lastInput = Date.now(), pending = 0, tick = Date.now();
+    ['mousemove', 'keydown', 'scroll', 'touchstart', 'click'].forEach(ev => addEventListener(ev, () => lastInput = Date.now(), { passive: true }));
+    const videoPlaying = () => [...document.querySelectorAll('video')].some(v => !v.paused && !v.ended);
+    const counting = () => document.visibilityState === 'visible' && (videoPlaying() || Date.now() - lastInput < IDLE * 1000);
+    function send(useBeacon) {
+        const secs = Math.round(pending); if (secs < 5) return; pending = 0;
+        const body = new URLSearchParams({ seconds: Math.min(secs, 90), _token: CSRF });
+        if (useBeacon && navigator.sendBeacon) { navigator.sendBeacon(URL, body); return; }
+        fetch(URL, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' }, keepalive: true }).catch(() => {});
+    }
+    setInterval(() => {
+        const now = Date.now(); if (counting()) pending += (now - tick) / 1000; tick = now;
+        if (pending >= BEAT) send(false);
+    }, 5000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') send(true); tick = Date.now(); });
+    addEventListener('pagehide', () => send(true));
+})();
+</script>
+@endif
 @endsection
