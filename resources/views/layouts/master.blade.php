@@ -875,7 +875,7 @@
                     @endif
 
                     {{-- CLASSES & RECORDS --}}
-                    @php($hasPrincipalsCommentAssignment = auth()->check() && \App\Models\Principalscomment::where('staffId', auth()->id())->exists())
+                    @php $hasPrincipalsCommentAssignment = auth()->check() && \App\Models\Principalscomment::where('staffId', auth()->id())->exists(); @endphp
                     @if(auth()->user()->can('View my-class') || auth()->user()->can('View my-subject') || auth()->user()->can('View my-subject-vettings') || auth()->user()->can('View my-mock-subject-vettings') || auth()->user()->can('View myresult-room') || auth()->user()->can('View student-report') || auth()->user()->can('View student-mock-report') || auth()->user()->can('View my-principals-comment') || $hasPrincipalsCommentAssignment)
                         <li class="menu-title"><i class="ph-folder-open"></i> <span>CLASSES & RECORDS</span></li>
                     @endif
