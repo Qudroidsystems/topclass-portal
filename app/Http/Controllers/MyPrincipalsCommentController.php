@@ -20,8 +20,33 @@ class MyPrincipalsCommentController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('permission:View my-principals-comment',   ['only' => ['index', 'classBroadsheet']]);
-        $this->middleware('permission:Update my-principals-comment', ['only' => ['updateComments']]);
+        // Access = the permission OR an assignment from the Principal's Comment page.
+        // Previously only the permission was checked, so a teacher whose role
+        // lacked it got a 403 even after being assigned a class.
+        $this->middleware(function ($request, $next) {
+            $user = Auth::user();
+            if (!$user) abort(403);
+
+            $action     = $request->route()->getActionMethod();
+            $permission = $action === 'updateComments'
+                ? 'Update my-principals-comment'
+                : 'View my-principals-comment';
+
+            if ($user->can($permission)) {
+                return $next($request);
+            }
+
+            $assigned = Principalscomment::where('staffId', $user->id);
+            if ($action !== 'index') {
+                $assigned->where('schoolclassid', $request->route('schoolclassid'))
+                         ->where('sessionid',     $request->route('sessionid'))
+                         ->where('termid',        $request->route('termid'));
+            }
+
+            abort_unless($assigned->exists(), 403, 'You are not assigned to this class.');
+
+            return $next($request);
+        })->only(['index', 'classBroadsheet', 'updateComments']);
     }
 
     // =========================================================================
@@ -70,8 +95,11 @@ class MyPrincipalsCommentController extends Controller
         }
 
         // ── 1. Students enrolled in this class/session ──────────────────
-        $students = Studentclass::where('schoolclassid', $schoolclassid)
-            ->where('sessionid', $sessionid)
+        // studentclass holds ONE ROW PER TERM (promotion pre-creates terms 1-3),
+        // so filtering by session alone listed each student up to 3 times.
+        $students = Studentclass::where('studentclass.schoolclassid', $schoolclassid)
+            ->where('studentclass.sessionid', $sessionid)
+            ->where('studentclass.termid', $termid)
             ->join('studentRegistration', 'studentRegistration.id', '=', 'studentclass.studentId')
             ->leftJoin('studentpicture', 'studentpicture.studentid', '=', 'studentRegistration.id')
             ->orderBy('studentRegistration.lastname')
@@ -84,7 +112,10 @@ class MyPrincipalsCommentController extends Controller
                 'studentRegistration.othername   as othername',
                 'studentRegistration.gender      as gender',
                 'studentpicture.picture          as picture',
-            ]);
+            ])
+            // Guard against duplicate studentclass / studentpicture rows
+            ->unique('id')
+            ->values();
 
         // ── 2. School class meta ────────────────────────────────────────
         $schoolclass = Schoolclass::with('classcategory')->findOrFail($schoolclassid);
@@ -272,7 +303,9 @@ class MyPrincipalsCommentController extends Controller
 
                 $studentGrades[$sid][]                  = $entry;
                 $studentGradeAnalysis[$sid]['grades'][] = $entry;
-                $studentGradeAnalysis[$sid]['counts'][$entry['grade_letter']]++;
+                if ($entry['grade_letter'] !== '') {
+                    $studentGradeAnalysis[$sid]['counts'][$entry['grade_letter']]++;
+                }
 
                 if (in_array($entry['grade_letter'], ['C', 'D', 'E', 'F'])) {
                     $studentGradeAnalysis[$sid]['weak_subjects'][] = [

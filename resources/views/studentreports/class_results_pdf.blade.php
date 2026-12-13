@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <title>Class Results - {{ $metadata['class_name'] }} - {{ $metadata['session'] }} - {{ $metadata['term'] }}</title>
     <style>
+        /* dompdf's default page margin (~12mm) + body margin pushed the footer onto a 2nd page */
+        @page {
+            margin: 6mm;
+        }
+
         /* Basic reset and font setup */
         * {
             margin: 0;
@@ -16,14 +21,14 @@
             line-height: 1.4;
             color: #000;
             background: #fff;
-            margin: 10mm 0 0 0;
+            margin: 0;
             padding: 0;
             text-align: center;
         }
 
         .student-section {
             width: 190mm;
-            max-height: 287mm;
+            max-height: 283mm;
             page-break-after: always;
             background: #ffffff;
             border: 3px double #000000;
@@ -323,7 +328,7 @@
         }
 
         .principal-remark {
-            min-height: 100px;
+            min-height: 60px;
         }
 
         .promotion-status {
@@ -453,6 +458,8 @@
             // Promotion status now comes from PromotionEvaluator: 'promotionStatusValue'
             // is the machine key (promoted/trial/see_principal/repeated/awaiting),
             // 'promotion_label' is the human-readable text to display.
+            // Only show a verdict when Term Management marks this term as the promotion term.
+            $isPromoTerm = (bool) ($studentData['promotion_result']['is_promotional_term'] ?? false);
             $promoKey    = $studentData['promotionStatusValue'] ?? null;
             $promoLabel  = $studentData['promotion_label'] ?? ($studentData['promotion_result']['reason'] ?? 'Not applicable for this term');
             $statusClass = match ($promoKey) {
@@ -747,13 +754,15 @@
                         </tr>
                         <tr>
                             <td colspan="2">
-                                <div class="h6">Principal's Remark & Promotion Status</div>
+                                <div class="h6">Principal's Remark{{ $isPromoTerm ? ' & Promotion Status' : '' }}</div>
                                 <div class="full-width-dots principal-remark">
                                     {{ $profile ? ($profile->principalscomment ?? 'NO INFO') : 'NO INFO' }}
-                                    <br><br>
-                                    <span class="promotion-status {{ $statusClass }}">
-                                        PROMOTION STATUS: {{ $promoLabel }}
-                                    </span>
+                                    @if ($isPromoTerm)
+                                        <br><br>
+                                        <span class="promotion-status {{ $statusClass }}">
+                                            PROMOTION STATUS: {{ $promoLabel }}
+                                        </span>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

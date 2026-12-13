@@ -875,11 +875,12 @@
                     @endif
 
                     {{-- CLASSES & RECORDS --}}
-                    @if(auth()->user()->can('View my-class') || auth()->user()->can('View my-subject') || auth()->user()->can('View my-subject-vettings') || auth()->user()->can('View my-mock-subject-vettings') || auth()->user()->can('View myresult-room') || auth()->user()->can('View student-report') || auth()->user()->can('View student-mock-report') || auth()->user()->can('View my-principals-comment'))
+                    @php($hasPrincipalsCommentAssignment = auth()->check() && \App\Models\Principalscomment::where('staffId', auth()->id())->exists())
+                    @if(auth()->user()->can('View my-class') || auth()->user()->can('View my-subject') || auth()->user()->can('View my-subject-vettings') || auth()->user()->can('View my-mock-subject-vettings') || auth()->user()->can('View myresult-room') || auth()->user()->can('View student-report') || auth()->user()->can('View student-mock-report') || auth()->user()->can('View my-principals-comment') || $hasPrincipalsCommentAssignment)
                         <li class="menu-title"><i class="ph-folder-open"></i> <span>CLASSES & RECORDS</span></li>
                     @endif
 
-                    @if(auth()->user()->can('View my-class') || auth()->user()->can('View my-subject') || auth()->user()->can('View my-subject-vettings') || auth()->user()->can('View my-mock-subject-vettings') || auth()->user()->can('View my-principals-comment'))
+                    @if(auth()->user()->can('View my-class') || auth()->user()->can('View my-subject') || auth()->user()->can('View my-subject-vettings') || auth()->user()->can('View my-mock-subject-vettings') || auth()->user()->can('View my-principals-comment') || $hasPrincipalsCommentAssignment)
                         <li class="nav-item">
                             <a href="#sidebarClasses" class="nav-link menu-link collapsed" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="sidebarClasses">
                                 <i class="ph-folder-open"></i> <span>Classes & Subjects</span>
@@ -898,9 +899,9 @@
                                     @can('View my-mock-subject-vettings')
                                         <li class="nav-item"><a href="{{ route('mymocksubjectvettings.index') }}" class="nav-link">Mock Subjects to Vet</a></li>
                                     @endcan
-                                    @can('View my-principals-comment')
+                                    @if (auth()->user()->can('View my-principals-comment') || $hasPrincipalsCommentAssignment)
                                         <li class="nav-item"><a href="{{ route('myprincipalscomment.index') }}" class="nav-link">Principal's Comment</a></li>
-                                    @endcan
+                                    @endif
                                 </ul>
                             </div>
                         </li>
