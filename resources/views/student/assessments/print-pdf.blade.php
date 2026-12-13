@@ -989,7 +989,7 @@
                                     echo $nextTerm ? \Carbon\Carbon::parse($nextTerm)->format('jS F, Y') : '........................';
                                 @endphp
                             </span></div>
-                            <div class="powered-by">Powered by Qudroid Systems</div>
+                            <div class="powered-by">Powered by Qudroid Systems | <a href="https://qudroids.com/" style="color:inherit;text-decoration:none;">https://qudroids.com/</a></div>
                         </td>
                         <td class="cell-stamp">
                             <img src="{{ $stampSrc }}" alt="School Stamp">

@@ -794,7 +794,7 @@
                             </td>
                         </tr>
                     </table>
-                    <div class="powered-by">Powered by Qudroid Systems | www.qudroid.co | +2349057522004</div>
+                    <div class="powered-by">Powered by Qudroid Systems | <a href="https://qudroids.com/" style="color:#000000;text-decoration:none;">https://qudroids.com/</a> | +2349057522004</div>
                 </div>
             </div>
         </div>

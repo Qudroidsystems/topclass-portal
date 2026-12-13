@@ -370,7 +370,7 @@ class AdminScoreEntryController extends Controller
             return $this->showMockScoresheet($subjectclassId, $teacherId, $termId, $sessionId);
         }
 
-        $subjectClass = Subjectclass::with(['subject', 'schoolclass.arm', 'schoolclass.classcategory'])
+        $subjectClass = Subjectclass::with(['subject', 'schoolclass.arms', 'schoolclass.classcategory'])
             ->findOrFail($subjectclassId);
 
         $teacher     = User::findOrFail($teacherId);
@@ -395,7 +395,7 @@ class AdminScoreEntryController extends Controller
             $subjectClass->subject->subject,
             $subjectClass->subject->subject_code,
             $schoolclass->schoolclass,
-            $schoolclass->arm->arm ?? '',
+            $schoolclass->arms?->arm ?? '',
             $term->term,
             $session->session
         );
@@ -428,7 +428,7 @@ class AdminScoreEntryController extends Controller
 
     public function showMockScoresheet($subjectclassId, $teacherId, $termId, $sessionId)
     {
-        $subjectClass = Subjectclass::with(['subject', 'schoolclass.arm', 'schoolclass.classcategory'])
+        $subjectClass = Subjectclass::with(['subject', 'schoolclass.arms', 'schoolclass.classcategory'])
             ->findOrFail($subjectclassId);
 
         $teacher     = User::findOrFail($teacherId);
@@ -452,7 +452,7 @@ class AdminScoreEntryController extends Controller
             $subjectClass->subject->subject,
             $subjectClass->subject->subject_code,
             $schoolclass->schoolclass,
-            $schoolclass->arm->arm ?? '',
+            $schoolclass->arms?->arm ?? '',
             $term->term,
             $session->session
         );

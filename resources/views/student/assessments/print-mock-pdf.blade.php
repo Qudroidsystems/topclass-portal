@@ -682,7 +682,7 @@
                         <td width="56%" style="text-align:center">
                             <div><strong>Issued:</strong> <span class="sign-line">{{ now()->format('jS F, Y') }}</span></div>
                             <div style="margin:6px 0"><strong>Parent/Guardian Signature:</strong> <span class="sign-line"> ________________________ </span></div>
-                            <div class="powered">🔹 Powered by Qudroid Systems 🔹</div>
+                            <div class="powered">🔹 Powered by Qudroid Systems | <a href="https://qudroids.com/" style="color:inherit;text-decoration:none;">https://qudroids.com/</a> 🔹</div>
                         </td>
                         <td width="22%">
                             <img class="stamp-img" src="{{ $stampBase64 }}" alt="stamp">

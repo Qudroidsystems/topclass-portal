@@ -377,7 +377,7 @@ body { font-family: 'DM Sans', sans-serif; }
             <p>Review and vet student scores for this subject and class.</p>
             <div class="meta-pills">
                 <span class="v-meta-pill"><i class="ri-book-line"></i>{{ $broadsheets->first()->subject ?? 'Subject' }}</span>
-                <span class="v-meta-pill"><i class="ri-building-line"></i>{{ $schoolclass->schoolclass ?? '' }} {{ $schoolclass->arm->arm ?? '' }}</span>
+                <span class="v-meta-pill"><i class="ri-building-line"></i>{{ $schoolclass->schoolclass ?? '' }} {{ $schoolclass?->arms?->arm ?? '' }}</span>
                 <span class="v-meta-pill"><i class="ri-calendar-line"></i>{{ $schoolterm }} | {{ $schoolsession }}</span>
             </div>
         </div>
