@@ -435,34 +435,20 @@ class MySubjectVettingsController extends Controller
 
     protected function updateSubjectPositions($subjectclass_id, $staff_id, $term_id, $session_id)
     {
-        $broadsheets = Broadsheets::where('subjectclass_id', $subjectclass_id)
-            ->where('staff_id', $staff_id)
-            ->where('term_id', $term_id)
-            ->where('broadsheet_records.session_id', $session_id)
+        $rows = DB::table('broadsheets')
             ->join('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadsheet_record_id')
-            ->orderByDesc('broadsheets.cum')
-            ->orderBy('broadsheets.id')
-            ->get();
+            ->where('broadsheets.subjectclass_id', $subjectclass_id)
+            ->where('broadsheets.staff_id', $staff_id)
+            ->where('broadsheets.term_id', $term_id)
+            ->where('broadsheet_records.session_id', $session_id)
+            ->get(['broadsheets.id', 'broadsheets.cum', 'broadsheets.total'])
+            // rank on cum; fall back to total where cum was never saved
+            ->map(function ($r) { $r->rank_value = (float) $r->cum > 0 ? $r->cum : $r->total; return $r; });
 
-        if ($broadsheets->isEmpty()) return;
+        if ($rows->isEmpty()) return;
 
-        $rank = 0;
-        $lastCum = null;
-        $lastPosition = 0;
-
-        foreach ($broadsheets as $broadsheet) {
-            $rank++;
-            if ($lastCum !== null && $broadsheet->cum == $lastCum) {
-                // tied
-            } else {
-                $lastPosition = $rank;
-                $lastCum = $broadsheet->cum;
-            }
-            if ($broadsheet->subject_position_class != $lastPosition) {
-                $broadsheet->subject_position_class = $lastPosition;
-                $broadsheet->save();
-            }
-        }
+        // Students with no score get no position (they used to tie at 1st).
+        \App\Support\Ranking::writePositions($rows, 'rank_value', 'subject_position_class');
     }
 
     // =========================================================================
@@ -471,27 +457,7 @@ class MySubjectVettingsController extends Controller
 
     protected function updateClassPositions($schoolclassid, $termid, $sessionid)
     {
-        $rank = 0;
-        $lastScore = null;
-        $rows = 0;
-
-        $pos = PromotionStatus::where('schoolclassid', $schoolclassid)
-            ->where('termid', $termid)
-            ->where('sessionid', $sessionid)
-            ->orderBy('subjectstotalscores', 'DESC')
-            ->get();
-
-        foreach ($pos as $row) {
-            $rows++;
-            if ($lastScore !== $row->subjectstotalscores) {
-                $lastScore = $row->subjectstotalscores;
-                $rank      = $rows;
-            }
-            $position = match ($rank) {
-                1 => 'st', 2 => 'nd', 3 => 'rd', default => 'th',
-            };
-            PromotionStatus::where('id', $row->id)->update(['position' => $rank . $position]);
-        }
+        \App\Support\Ranking::classPositions($schoolclassid, $termid, $sessionid);
     }
 
     // =========================================================================

@@ -29,7 +29,7 @@ class AdminScoreEntryController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('permission:View admin-score-entry|Create admin-score-entry|Update admin-score-entry|Delete admin-score-entry')->only(['index']);
+        $this->middleware('permission:View admin-score-entry|Create admin-score-entry|Update admin-score-entry|Delete admin-score-entry')->only(['index', 'insights']);
         $this->middleware('permission:Create admin-score-entry')->only(['create', 'store']);
         $this->middleware('permission:Update admin-score-entry')->only(['edit', 'update', 'bulkUpdate', 'singleUpdate', 'lockManagement', 'getScoresheetsList', 'bulkLockManagement']);
         $this->middleware('permission:Delete admin-score-entry')->only(['destroy']);
@@ -108,6 +108,30 @@ class AdminScoreEntryController extends Controller
             'pagetitle', 'terms', 'sessions', 'teacherSubjects',
             'selectedTermId', 'selectedSessionId', 'dashboardStats'
         ));
+    }
+
+    // =========================================================================
+    // ACADEMIC INSIGHTS (AI-style analysis modal on the index page)
+    // =========================================================================
+
+    public function insights(Request $request, \App\Services\Analysis\ScoreInsightsService $service)
+    {
+        $validated = $request->validate([
+            'termid'         => 'required|integer|exists:schoolterm,id',
+            'sessionid'      => 'required|integer|exists:schoolsession,id',
+            'schoolclassid'  => 'nullable|integer|exists:schoolclass,id',
+        ]);
+
+        try {
+            return response()->json($service->build(
+                (int) $validated['termid'],
+                (int) $validated['sessionid'],
+                isset($validated['schoolclassid']) ? (int) $validated['schoolclassid'] : null
+            ));
+        } catch (\Throwable $e) {
+            Log::error('Score insights failed', ['error' => $e->getMessage(), 'line' => $e->getLine(), 'file' => $e->getFile()]);
+            return response()->json(['message' => 'Could not build the insights report. ' . $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -1911,46 +1935,13 @@ class AdminScoreEntryController extends Controller
 
     protected function denseRank($rows, string $sortKey, string $column)
     {
-        $sorted = $rows->sortByDesc(fn($row) => (float) ($row->$sortKey ?? 0))->values();
-
-        $lastVal = null;
-        $rank    = 0;
-
-        foreach ($sorted as $idx => $row) {
-            $currentVal = (float) ($row->$sortKey ?? 0);
-
-            if ($lastVal === null || $currentVal !== $lastVal) {
-                $rank    = $idx + 1;
-                $lastVal = $currentVal;
-            }
-
-            DB::table('broadsheets')
-                ->where('id', $row->id)
-                ->update([$column => $rank]);
-        }
+        // Students with no score get no position (they used to tie at 1st).
+        \App\Support\Ranking::writePositions($rows, $sortKey, $column);
     }
 
     protected function updateClassPositions($schoolclassid, $termid, $sessionid)
     {
-        $rank = 0; $lastScore = null; $rows = 0;
-
-        $pos = PromotionStatus::where('schoolclassid', $schoolclassid)
-            ->where('termid', $termid)
-            ->where('sessionid', $sessionid)
-            ->orderBy('subjectstotalscores', 'DESC')
-            ->get();
-
-        foreach ($pos as $row) {
-            $rows++;
-            if ($lastScore !== $row->subjectstotalscores) {
-                $lastScore = $row->subjectstotalscores;
-                $rank      = $rows;
-            }
-            $suffix = match ($rank) {
-                1 => 'st', 2 => 'nd', 3 => 'rd', default => 'th',
-            };
-            PromotionStatus::where('id', $row->id)->update(['position' => $rank . $suffix]);
-        }
+        \App\Support\Ranking::classPositions($schoolclassid, $termid, $sessionid);
     }
 
     protected function updateMockClassMetrics($subjectclassid, $staffid, $termid, $sessionid)
@@ -1992,30 +1983,17 @@ class AdminScoreEntryController extends Controller
 
     protected function updateMockSubjectPositions($subjectclass_id, $staff_id, $term_id, $session_id)
     {
-        $broadsheets = BroadsheetsMock::query()
+        $rows = DB::table('broadsheetmock')
+            ->join('broadsheet_records_mock', 'broadsheet_records_mock.id', '=', 'broadsheetmock.broadsheet_records_mock_id')
             ->where('broadsheetmock.subjectclass_id', $subjectclass_id)
             ->where('broadsheetmock.staff_id', $staff_id)
             ->where('broadsheetmock.term_id', $term_id)
-            ->leftJoin('broadsheet_records_mock', 'broadsheet_records_mock.id', '=', 'broadsheetmock.broadsheet_records_mock_id')
             ->where('broadsheet_records_mock.session_id', $session_id)
-            ->orderByDesc('broadsheetmock.total')
-            ->orderBy('broadsheetmock.id')
-            ->get(['broadsheetmock.id', 'broadsheetmock.total', 'broadsheetmock.subject_position_class']);
+            ->get(['broadsheetmock.id', 'broadsheetmock.total']);
 
-        if ($broadsheets->isEmpty()) return;
+        if ($rows->isEmpty()) return;
 
-        $rank = 0; $lastTotal = null; $lastPosition = 0;
-
-        foreach ($broadsheets as $b) {
-            $rank++;
-            if ($lastTotal === null || $b->total != $lastTotal) {
-                $lastPosition = $rank;
-                $lastTotal    = $b->total;
-            }
-            if ($b->subject_position_class != $lastPosition) {
-                BroadsheetsMock::where('id', $b->id)->update(['subject_position_class' => $lastPosition]);
-            }
-        }
+        \App\Support\Ranking::writePositions($rows, 'total', 'subject_position_class', 'broadsheetmock', false);
     }
 
     // =========================================================================

@@ -2043,44 +2043,22 @@ public function showTransferScoresheet($schoolclassid, $subjectclassid, $staffid
     private function updateSubjectPositions($subjectclass_id, $staff_id, $term_id, $session_id)
     {
         try {
-            $broadsheets = Broadsheets::where('subjectclass_id', $subjectclass_id)
-                ->where('staff_id', $staff_id)
-                ->where('term_id', $term_id)
-                ->where('broadsheet_records.session_id', $session_id)
+            $rows = DB::table('broadsheets')
                 ->join('broadsheet_records', 'broadsheet_records.id', '=', 'broadsheets.broadSheet_record_id')
-                ->orderByDesc('broadsheets.cum')
-                ->orderBy('broadsheets.id')
-                ->get();
+                ->where('broadsheets.subjectclass_id', $subjectclass_id)
+                ->where('broadsheets.staff_id', $staff_id)
+                ->where('broadsheets.term_id', $term_id)
+                ->where('broadsheet_records.session_id', $session_id)
+                ->get(['broadsheets.id', 'broadsheets.cum', 'broadsheets.total'])
+                // rank on cum; fall back to total where cum was never saved
+                ->map(function ($r) { $r->rank_value = (float) $r->cum > 0 ? $r->cum : $r->total; return $r; });
 
-            if ($broadsheets->isEmpty()) {
-                return;
-            }
+            if ($rows->isEmpty()) return;
 
-            $rank = 0;
-            $lastCum = null;
-            $lastPosition = 0;
-
-            foreach ($broadsheets as $broadsheet) {
-                $rank++;
-                if ($lastCum !== null && $broadsheet->cum == $lastCum) {
-                    // Tied rank - keep same position
-                } else {
-                    $lastPosition = $rank;
-                    $lastCum = $broadsheet->cum;
-                }
-
-                if ($broadsheet->subject_position_class != $lastPosition) {
-                    $broadsheet->subject_position_class = $lastPosition;
-                    $broadsheet->save();
-                }
-            }
-
-            Log::info('Subject positions updated for subjectclass_id: ' . $subjectclass_id);
+            // Students with no score get no position (they used to tie at 1st).
+            \App\Support\Ranking::writePositions($rows, 'rank_value', 'subject_position_class');
         } catch (\Exception $e) {
-            Log::error('Error updating subject positions:', [
-                'message' => $e->getMessage(),
-                'subjectclass_id' => $subjectclass_id
-            ]);
+            Log::error('Error updating subject positions:', ['message' => $e->getMessage(), 'subjectclass_id' => $subjectclass_id]);
         }
     }
 

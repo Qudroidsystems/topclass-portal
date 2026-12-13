@@ -189,10 +189,10 @@ class ClassPositionService
                 // it drops almost every student from ranking. total is the
                 // field this system actually keeps in sync, so it now also
                 // drives eligibility here, not just the rank.
-                $validRecordsCum   = $subjectRecords->filter(fn($r) => $r->total !== null);
+                $validRecordsCum   = $subjectRecords->filter(fn($r) => \App\Support\Ranking::hasScore($r->total));
                 $positionMapCum    = $this->calculatePositionsRaw($validRecordsCum->sortByDesc('total')->values(), 'total');
 
-                $validRecordsTotal = $subjectRecords->filter(fn($r) => $r->total !== null);
+                $validRecordsTotal = $subjectRecords->filter(fn($r) => \App\Support\Ranking::hasScore($r->total));
                 $positionMapTotal  = $this->calculatePositionsRaw($validRecordsTotal->sortByDesc('total')->values(), 'total');
 
                 // Rank arm positions per arm-group instead of against one fixed arm.
@@ -200,10 +200,10 @@ class ClassPositionService
                 $armPositionMapCum   = [];
 
                 foreach ($subjectRecords->groupBy('student_arm_id') as $armRecords) {
-                    $validArmTotal = $armRecords->filter(fn($r) => $r->total !== null);
+                    $validArmTotal = $armRecords->filter(fn($r) => \App\Support\Ranking::hasScore($r->total));
                     $armPositionMapTotal += $this->calculatePositionsRaw($validArmTotal->sortByDesc('total')->values(), 'total');
 
-                    $validArmCum = $armRecords->filter(fn($r) => $r->cum !== null);
+                    $validArmCum = $armRecords->filter(fn($r) => \App\Support\Ranking::hasScore($r->cum));
                     $armPositionMapCum += $this->calculatePositionsRaw($validArmCum->sortByDesc('cum')->values(), 'cum');
                 }
 

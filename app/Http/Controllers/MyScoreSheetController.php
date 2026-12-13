@@ -520,25 +520,8 @@ class MyScoreSheetController extends Controller
      */
     protected function denseRank($rows, string $sortKey, string $column)
     {
-        $sorted = $rows->sortByDesc(function ($row) use ($sortKey) {
-            return (float) ($row->$sortKey ?? 0);
-        })->values();
-
-        $lastVal = null;
-        $rank    = 0;
-
-        foreach ($sorted as $idx => $row) {
-            $currentVal = (float) ($row->$sortKey ?? 0);
-
-            if ($lastVal === null || $currentVal !== $lastVal) {
-                $rank    = $idx + 1;
-                $lastVal = $currentVal;
-            }
-
-            DB::table('broadsheets')
-                ->where('id', $row->id)
-                ->update([$column => $rank]);
-        }
+        // Students with no score get no position (they used to tie at 1st).
+        \App\Support\Ranking::writePositions($rows, $sortKey, $column);
     }
 
     /**
@@ -576,29 +559,7 @@ class MyScoreSheetController extends Controller
 
     protected function updateClassPositions($schoolclassid, $termid, $sessionid)
     {
-        $rank = 0;
-        $lastScore = null;
-        $rows = 0;
-
-        $pos = PromotionStatus::where('schoolclassid', $schoolclassid)
-            ->where('termid', $termid)
-            ->where('sessionid', $sessionid)
-            ->orderBy('subjectstotalscores', 'DESC')
-            ->get();
-
-        foreach ($pos as $row) {
-            $rows++;
-            if ($lastScore !== $row->subjectstotalscores) {
-                $lastScore = $row->subjectstotalscores;
-                $rank = $rows;
-            }
-            $position = match ($rank) {
-                1 => 'st', 2 => 'nd', 3 => 'rd', default => 'th',
-            };
-            $rankPos = $rank . $position;
-
-            PromotionStatus::where('id', $row->id)->update(['position' => $rankPos]);
-        }
+        \App\Support\Ranking::classPositions($schoolclassid, $termid, $sessionid);
     }
 
     // =========================================================================
@@ -1704,30 +1665,16 @@ class MyScoreSheetController extends Controller
 
     protected function updateMockSubjectPositions($subjectclassid, $staffid, $termid, $sessionid)
     {
-        $rank = 0;
-        $lastScore = null;
-        $rows = 0;
-
-        $classPos = BroadsheetsMock::where('broadsheetmock.subjectclass_id', $subjectclassid)
+        $rows = DB::table('broadsheetmock')
+            ->join('broadsheet_records_mock', 'broadsheet_records_mock.id', '=', 'broadsheetmock.broadsheet_records_mock_id')
+            ->where('broadsheetmock.subjectclass_id', $subjectclassid)
             ->where('broadsheetmock.staff_id', $staffid)
             ->where('broadsheetmock.term_id', $termid)
-            ->leftJoin('broadsheet_records_mock', 'broadsheet_records_mock.id', '=', 'broadsheetmock.broadsheet_records_mock_id')
             ->where('broadsheet_records_mock.session_id', $sessionid)
-            ->orderBy('broadsheetmock.total', 'DESC')
-            ->get(['broadsheetmock.id', 'broadsheetmock.total', 'broadsheetmock.broadsheet_records_mock_id']);
+            ->get(['broadsheetmock.id', 'broadsheetmock.total']);
 
-        foreach ($classPos as $row) {
-            $rows++;
-            if ($lastScore !== $row->total) {
-                $lastScore = $row->total;
-                $rank = $rows;
-            }
-            $position = match ($rank) {
-                1 => 'st', 2 => 'nd', 3 => 'rd', default => 'th',
-            };
-            $rankPos = $rank . $position;
+        if ($rows->isEmpty()) return;
 
-            BroadsheetsMock::where('id', $row->id)->update(['subject_position_class' => $rankPos]);
-        }
+        \App\Support\Ranking::writePositions($rows, 'total', 'subject_position_class', 'broadsheetmock', true);
     }
 }

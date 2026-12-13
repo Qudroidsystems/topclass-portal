@@ -931,7 +931,7 @@
                     @endif
 
                     {{-- RECORDS AND RESULTS --}}
-                    @if(auth()->user()->can('View myresult-room') || auth()->user()->can('View student-report') || auth()->user()->can('View student-mock-report') || auth()->user()->can('View admin-score-entry'))
+                    @if(auth()->user()->can('View myresult-room') || auth()->user()->can('View student-report') || auth()->user()->can('View student-mock-report') || auth()->user()->can('View admin-score-entry') || auth()->user()->can('View student-academic-profile'))
                         <li class="nav-item">
                             <a href="#sidebarRecords" class="nav-link menu-link collapsed" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="sidebarRecords">
                                 <i class="ph-folder-open"></i> <span>Records and Results</span>
@@ -950,6 +950,9 @@
                                     @endcan
                                     @can('View admin-score-entry')
                                         <li class="nav-item"><a href="{{ route('admin.score-entry.index') }}" class="nav-link">Admin Score Entry</a></li>
+                                    @endcan
+                                    @can('View student-academic-profile')
+                                        <li class="nav-item"><a href="{{ route('student-academic-profile.index') }}" class="nav-link">Student Academic Profile</a></li>
                                     @endcan
                                 </ul>
                             </div>
@@ -2205,6 +2208,9 @@
         {title:'Broadsheet Web View',                   url:'{{ route("broadsheet.web-view") }}',                            icon:'mdi-table-eye',               category:'Records & Results',   keywords:['broadsheet','view','class','result','web']},
         {title:'Mock Result Reports',                   url:'{{ route("studentmockreports.index") }}',                       icon:'mdi-file-document-outline',   category:'Records & Results',   keywords:['mock','result','report']},
         {title:'Admin Score Entry',                     url:'{{ route("admin.score-entry.index") }}',                        icon:'mdi-clipboard-edit',          category:'Records & Results',   keywords:['score','entry','admin','marks','results']},
+        @can('View student-academic-profile')
+        {title:'Student Academic Profile',              url:'{{ route("student-academic-profile.index") }}',                 icon:'mdi-account-star',            category:'Records & Results',   keywords:['student','profile','history','compare','performance','academic']},
+        @endcan
 
         /* ── Admin Tools (Score Management) ── */
         {title:'Score Lock Management',                 url:'{{ route("admin.score-entry.lock-management") }}',              icon:'mdi-lock-open-check',         category:'Admin Tools',         keywords:['lock','unlock','scoresheet','security','admin']},

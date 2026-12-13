@@ -35,6 +35,7 @@ use App\Http\Controllers\MockSubjectVettingController;
 use App\Http\Controllers\MyClassController;
 use App\Http\Controllers\MyMockSubjectVettingsController;
 use App\Http\Controllers\MyPrincipalsCommentController;
+use App\Http\Controllers\StudentAcademicProfileController;
 use App\Http\Controllers\MyresultroomController;
 use App\Http\Controllers\MyScoreSheetController;
 use App\Http\Controllers\MySubjectController;
@@ -1443,6 +1444,16 @@ Route::group(['middleware' => ['auth']], function () {
     });
 
     // ===================================================================
+    // STUDENT ACADEMIC PROFILE
+    // ===================================================================
+    Route::prefix('student-academic-profile')->name('student-academic-profile.')->group(function () {
+        Route::get('/', [StudentAcademicProfileController::class, 'index'])->name('index');
+        Route::get('/search', [StudentAcademicProfileController::class, 'search'])->name('search');
+        Route::get('/student/{student}', [StudentAcademicProfileController::class, 'show'])->whereNumber('student')->name('show');
+        Route::get('/compare/{student}/{other}', [StudentAcademicProfileController::class, 'compare'])->whereNumber(['student', 'other'])->name('compare');
+    });
+
+    // ===================================================================
     // ADMIN SCORE ENTRY
     // ===================================================================
     Route::prefix('admin')->name('admin.')->group(function () {
@@ -1461,6 +1472,7 @@ Route::group(['middleware' => ['auth']], function () {
             Route::post('/enable-teacher-editing', [AdminScoreEntryController::class, 'enableTeacherEditing'])->name('enable-teacher-editing');
 
             Route::get('/lock-status', [AdminScoreEntryController::class, 'getLockStatus'])->name('lock-status');
+            Route::get('/insights', [AdminScoreEntryController::class, 'insights'])->name('insights');
 
             Route::get('/scoresheet/{subjectclassId}/{teacherId}/{termId}/{sessionId}/{type?}', [AdminScoreEntryController::class, 'showScoresheet'])
                 ->name('scoresheet')

@@ -465,6 +465,10 @@
                 <h1 class="hero-title"><i class="ri-admin-line me-2"></i>Score Entry Management</h1>
                 <p class="hero-subtitle">View all subject teachers and their assigned classes. Enter or edit scores on behalf of teachers.</p>
                 <div class="hero-actions">
+                    <button type="button" class="btn-hero btn-hero-ai" onclick="openInsights()"
+                            title="{{ ($selectedTermId && $selectedSessionId) ? 'AI analysis of this term\'s results' : 'Load a session and term first' }}">
+                        <i class="ri-sparkling-2-fill"></i> AI Insights
+                    </button>
                     <a href="{{ route('admin.score-entry.student-result-manager') }}" class="btn-hero btn-hero-success">
                         <i class="ri-user-settings-line"></i> Student Result Manager
                     </a>
@@ -1556,4 +1560,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
+
+{{-- Academic Insights (AI analysis) modal --}}
+@include('admin.score-entry.partials.insights-modal')
 @endsection
