@@ -287,7 +287,7 @@
                     </select>
                     <button type="button" class="ai-btn" id="aiReplay" title="Replay the commentary"><i class="ri-restart-line"></i> Replay</button>
                     <button type="button" class="ai-btn" id="aiSkip" title="Show everything now"><i class="ri-skip-forward-line"></i> Skip</button>
-                    <button type="button" class="ai-btn" id="aiPrint" title="Print this report"><i class="ri-printer-line"></i></button>
+                    <button type="button" class="ai-btn" id="aiPrint" title="Download / print this report as a PDF"><i class="ri-file-pdf-2-line"></i></button>
                     <button type="button" class="ai-close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
                 </div>
             </div>
@@ -314,6 +314,7 @@
 <script>
 (function () {
     const URL_INSIGHTS = @json(route('admin.score-entry.insights'));
+    const URL_INSIGHTS_PDF = @json(route('admin.score-entry.insights.pdf'));
     const TERM_ID      = @json($selectedTermId);
     const SESSION_ID   = @json($selectedSessionId);
 
@@ -988,27 +989,12 @@
     });
     $('#aiPrint').addEventListener('click', () => printReport());
 
+    // Opens the report as a formal school document (PDF with letterhead).
     function printReport() {
-        if (!data || data.empty) return;
-        const w = window.open('', '_blank');
-        const panes = [...document.querySelectorAll('#insightsModal .ai-pane')].map(p => {
-            const title = document.querySelector(`#insightsModal .ai-tab[data-pane="${p.dataset.pane}"]`).innerText;
-            return `<h2>${esc(title)}</h2>` + p.innerHTML;
-        }).join('');
-        const narr = data.narrative.map(l => `<li>${esc(l.text)}</li>`).join('');
-        w.document.write(`<html><head><title>Academic Insights — ${esc(data.meta.scope)} ${esc(data.meta.term)} ${esc(data.meta.session)}</title>
-            <style>body{font-family:Arial,sans-serif;color:#111;padding:20px;font-size:12px} h1{font-size:20px} h2{font-size:15px;border-bottom:2px solid #333;padding-bottom:4px;margin-top:24px}
-            h6{font-size:13px;margin:10px 0 6px} .rv{opacity:1!important} .track{height:6px;background:#eee;border-radius:4px} .fill{height:6px;background:#555;border-radius:4px}
-            .row-item,.hbar{margin:4px 0} .top{display:flex;justify-content:space-between} .chip{display:inline-block;border:1px solid #ccc;border-radius:10px;padding:0 6px;margin:2px}
-            details .inner{display:block} svg,.vbars,.ai-tabs{display:none} .muted{color:#666} .rank{display:inline-block;min-width:22px;font-weight:bold}
-            .row-item{display:flex;gap:8px} .who{flex:1}</style></head>
-            <body><h1>Academic Insights — ${esc(data.meta.scope)}, ${esc(data.meta.term)} ${esc(data.meta.session)}</h1>
-            <div class="muted">Generated ${esc(data.meta.generated_at)}</div><h2>Analyst commentary</h2><ul>${narr}</ul>${panes}</body></html>`);
-        w.document.querySelectorAll('details').forEach(d => d.open = true);
-        w.document.querySelectorAll('.fill').forEach(f => f.style.width = (f.dataset.w || 0) + '%');
-        w.document.querySelectorAll('[data-count]').forEach(el => el.textContent = el.dataset.count + (el.dataset.suffix || ''));
-        w.document.close();
-        setTimeout(() => w.print(), 400);
+        if (!data) return;
+        const qs = new URLSearchParams({ termid: TERM_ID, sessionid: SESSION_ID });
+        if (scopeId) qs.set('schoolclassid', scopeId);
+        window.open(URL_INSIGHTS_PDF + '?' + qs, '_blank');
     }
 })();
 </script>

@@ -1509,6 +1509,7 @@ Route::group(['middleware' => ['auth']], function () {
 
             Route::get('/lock-status', [AdminScoreEntryController::class, 'getLockStatus'])->name('lock-status');
             Route::get('/insights', [AdminScoreEntryController::class, 'insights'])->name('insights');
+            Route::get('/insights/pdf', [AdminScoreEntryController::class, 'insightsPdf'])->name('insights.pdf');
 
             Route::get('/scoresheet/{subjectclassId}/{teacherId}/{termId}/{sessionId}/{type?}', [AdminScoreEntryController::class, 'showScoresheet'])
                 ->name('scoresheet')

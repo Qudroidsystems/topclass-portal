@@ -209,7 +209,7 @@ class ActivityService
             foreach (DB::table('lms_assignments')->whereIn('course_id', $ids)->where('is_published', 1)->whereNotNull('due_at')
                 ->where('due_at', '>=', now()->subDays(7))->where('due_at', '<=', $horizon)->get() as $a) {
                 if (in_array($a->id, $done)) continue;
-                $out[] = ['kind' => 'assignment', 'title' => $a->title, 'course_id' => $a->course_id, 'course' => $courses->firstWhere('id', $a->course_id)->title ?? '',
+                $out[] = ['kind' => 'assignment', 'id' => (int) $a->id, 'title' => $a->title, 'course_id' => $a->course_id, 'course' => $courses->firstWhere('id', $a->course_id)->title ?? '',
                     'due' => $a->due_at, 'overdue' => Carbon::parse($a->due_at)->isPast(), 'url' => route('lms.learn.show', $a->course_id)];
             }
         }
@@ -221,7 +221,7 @@ class ActivityService
                 $until = $hasUntil ? $q->available_until : null;
                 if ($until && Carbon::parse($until)->isPast()) continue;
                 if ($hasUntil && $q->available_from && Carbon::parse($q->available_from)->isFuture()) continue;
-                $out[] = ['kind' => 'quiz', 'title' => $q->title, 'course_id' => $q->course_id, 'course' => $courses->firstWhere('id', $q->course_id)->title ?? '',
+                $out[] = ['kind' => 'quiz', 'id' => (int) $q->id, 'title' => $q->title, 'course_id' => $q->course_id, 'course' => $courses->firstWhere('id', $q->course_id)->title ?? '',
                     'due' => $until, 'overdue' => false, 'url' => route('lms.learn.quiz', [$q->course_id, $q->id])];
             }
         }
@@ -235,15 +235,15 @@ class ActivityService
         if (Schema::hasTable('lms_assignment_submissions')) {
             foreach (DB::table('lms_assignment_submissions as s')->join('lms_assignments as a', 'a.id', '=', 's.assignment_id')
                 ->where('s.student_id', $studentId)->whereIn('s.status', ['graded', 'returned'])->orderByDesc('s.graded_at')->limit(5)
-                ->get(['a.title', 'a.course_id', 'a.max_score', 's.score', 's.feedback', 's.graded_at']) as $r) {
-                $out[] = ['kind' => 'assignment', 'title' => $r->title, 'score' => $r->score, 'max' => $r->max_score, 'percent' => $r->max_score > 0 ? round($r->score / $r->max_score * 100) : null,
+                ->get(['a.id', 'a.title', 'a.course_id', 'a.max_score', 's.score', 's.feedback', 's.graded_at']) as $r) {
+                $out[] = ['kind' => 'assignment', 'id' => (int) $r->id, 'course_id' => (int) $r->course_id, 'title' => $r->title, 'score' => $r->score, 'max' => $r->max_score, 'percent' => $r->max_score > 0 ? round($r->score / $r->max_score * 100) : null,
                     'feedback' => $r->feedback, 'at' => $r->graded_at, 'url' => route('lms.learn.show', $r->course_id)];
             }
         }
         if (Schema::hasTable('lms_quiz_attempts')) {
             foreach (DB::table('lms_quiz_attempts as t')->join('lms_quizzes as q', 'q.id', '=', 't.quiz_id')->where('t.student_id', $studentId)
                 ->orderByDesc('t.submitted_at')->limit(5)->get(['q.title', 'q.course_id', 't.id', 't.quiz_id', 't.percent', 't.passed', 't.submitted_at']) as $r) {
-                $out[] = ['kind' => 'quiz', 'title' => $r->title, 'score' => null, 'max' => null, 'percent' => $r->percent, 'passed' => (bool) $r->passed,
+                $out[] = ['kind' => 'quiz', 'id' => (int) $r->quiz_id, 'attempt_id' => (int) $r->id, 'course_id' => (int) $r->course_id, 'title' => $r->title, 'score' => null, 'max' => null, 'percent' => $r->percent, 'passed' => (bool) $r->passed,
                     'feedback' => null, 'at' => $r->submitted_at, 'url' => route('lms.learn.quiz.result', [$r->course_id, $r->quiz_id, $r->id])];
             }
         }

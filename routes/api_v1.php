@@ -15,8 +15,11 @@
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboard;
 use App\Http\Controllers\Api\V1\Admin\LeaveApprovalController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CbtController;
 use App\Http\Controllers\Api\V1\CalendarController;
 use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\LmsController;
+use App\Http\Controllers\Api\V1\MockResultsController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PreferenceController;
@@ -52,6 +55,10 @@ Route::prefix('auth')->name('auth.')->group(function () {
 
 // Payment gateway return page (opened inside the app's WebView, no token).
 Route::get('payments/callback', [PaymentController::class, 'callback'])->name('payments.callback');
+
+// E-learning lesson files and videos: a signed, time-limited link handed out by
+// the lesson endpoint, so the app's video player / viewer can open it directly.
+Route::get('lms/media/{lesson}', [LmsController::class, 'media'])->whereNumber('lesson')->middleware(['signed', 'throttle:120,1'])->name('lms.media');
 
 // ── Signed in ───────────────────────────────────────────────────────────
 Route::middleware(['auth:sanctum', 'api.active', 'throttle:120,1,api'])->group(function () {
@@ -107,7 +114,32 @@ Route::middleware(['auth:sanctum', 'api.active', 'throttle:120,1,api'])->group(f
         Route::get('learning', [StudentExtrasController::class, 'learning'])->name('learning');
         Route::get('guidance', [StudentExtrasController::class, 'guidance'])->middleware('api.feature:results')->name('guidance');
         Route::post('guidance/refresh', [StudentExtrasController::class, 'refreshGuidance'])->middleware(['api.feature:results', 'throttle:6,1,api-guidance'])->name('guidance.refresh');
+        Route::get('mock-results', [MockResultsController::class, 'index'])->middleware('api.feature:results')->name('mock-results');
+        Route::get('mock-results/pdf', [MockResultsController::class, 'pdf'])->middleware(['api.feature:results', 'throttle:20,1,api-mock-pdf'])->name('mock-results.pdf');
+        // CBT exams (the student's own account; same window, single attempt and marking as the portal)
+        Route::prefix('cbt')->name('cbt.')->middleware('api.feature:cbt')->group(function () {
+            Route::get('/', [CbtController::class, 'index'])->name('index');
+            Route::post('{exam}/start', [CbtController::class, 'start'])->whereNumber('exam')->middleware('throttle:10,1,api-cbt-start')->name('start');
+            Route::get('{exam}/status', [CbtController::class, 'status'])->whereNumber('exam')->name('status');
+            Route::post('{exam}/submit', [CbtController::class, 'submit'])->whereNumber('exam')->middleware('throttle:10,1,api-cbt-submit')->name('submit');
+        });
         Route::get('payment-statement', [StudentExtrasController::class, 'receipt'])->middleware('api.feature:finance')->name('payment-statement');
+
+        // E-learning (parents may look; only the student's own account can study / submit)
+        Route::prefix('lms')->name('lms.')->middleware('api.feature:elearning')->group(function () {
+            Route::get('/', [LmsController::class, 'hub'])->name('hub');
+            Route::post('courses/{course}/enroll', [LmsController::class, 'enroll'])->whereNumber('course')->name('enroll');
+            Route::get('courses/{course}', [LmsController::class, 'course'])->whereNumber('course')->name('course');
+            Route::get('courses/{course}/lessons/{lesson}', [LmsController::class, 'lesson'])->whereNumber(['course', 'lesson'])->name('lesson');
+            Route::post('courses/{course}/lessons/{lesson}/complete', [LmsController::class, 'complete'])->whereNumber(['course', 'lesson'])->name('lesson.complete');
+            Route::post('courses/{course}/lessons/{lesson}/heartbeat', [LmsController::class, 'heartbeat'])->whereNumber(['course', 'lesson'])->middleware('throttle:20,1,api-lms-beat')->name('lesson.heartbeat');
+            Route::get('courses/{course}/quizzes/{quiz}', [LmsController::class, 'quiz'])->whereNumber(['course', 'quiz'])->name('quiz');
+            Route::post('courses/{course}/quizzes/{quiz}/submit', [LmsController::class, 'submitQuiz'])->whereNumber(['course', 'quiz'])->middleware('throttle:10,1,api-lms-quiz')->name('quiz.submit');
+            Route::get('courses/{course}/quizzes/{quiz}/attempts/{attempt}', [LmsController::class, 'attempt'])->whereNumber(['course', 'quiz', 'attempt'])->name('quiz.attempt');
+            Route::post('courses/{course}/assignments/{assignment}/submit', [LmsController::class, 'submitAssignment'])->whereNumber(['course', 'assignment'])->middleware('throttle:10,1,api-lms-submit')->name('assignment.submit');
+            Route::get('courses/{course}/discussions', [LmsController::class, 'discussions'])->whereNumber('course')->name('discussions');
+            Route::post('courses/{course}/discussions', [LmsController::class, 'postDiscussion'])->whereNumber('course')->middleware('throttle:10,1,api-lms-post')->name('discussions.store');
+        });
     });
 
     Route::middleware('api.feature:online_payments')->group(function () {

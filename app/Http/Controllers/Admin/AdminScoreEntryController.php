@@ -29,7 +29,7 @@ class AdminScoreEntryController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('permission:View admin-score-entry|Create admin-score-entry|Update admin-score-entry|Delete admin-score-entry')->only(['index', 'insights']);
+        $this->middleware('permission:View admin-score-entry|Create admin-score-entry|Update admin-score-entry|Delete admin-score-entry')->only(['index', 'insights', 'insightsPdf']);
         $this->middleware('permission:Create admin-score-entry')->only(['create', 'store']);
         $this->middleware('permission:Update admin-score-entry')->only(['edit', 'update', 'bulkUpdate', 'singleUpdate', 'lockManagement', 'getScoresheetsList', 'bulkLockManagement']);
         $this->middleware('permission:Delete admin-score-entry')->only(['destroy']);
@@ -113,6 +113,68 @@ class AdminScoreEntryController extends Controller
     // =========================================================================
     // ACADEMIC INSIGHTS (AI-style analysis modal on the index page)
     // =========================================================================
+
+    /**
+     * The Academic Insights report as a printable school document (PDF):
+     * letterhead with the school's details, numbered sections, sign-off.
+     */
+    public function insightsPdf(Request $request, \App\Services\Analysis\ScoreInsightsService $service)
+    {
+        $validated = $request->validate([
+            'termid'        => 'required|integer|exists:schoolterm,id',
+            'sessionid'     => 'required|integer|exists:schoolsession,id',
+            'schoolclassid' => 'nullable|integer|exists:schoolclass,id',
+        ]);
+
+        $d = $service->build(
+            (int) $validated['termid'],
+            (int) $validated['sessionid'],
+            isset($validated['schoolclassid']) ? (int) $validated['schoolclassid'] : null
+        );
+
+        $school = \App\Models\SchoolInformation::where('is_active', true)->first() ?? \App\Models\SchoolInformation::first();
+        $user   = auth()->user();
+
+        $html = view('admin.score-entry.insights-pdf', [
+            'd'           => $d,
+            'school'      => $school,
+            'logo'        => $this->insightsImage($school->school_logo ?? null),
+            'stamp'       => $this->insightsImage($school->school_stamp ?? null),
+            'preparedBy'  => $user->name ?? 'Administrator',
+            'generatedAt' => now()->format('jS F Y, g:i A'),
+        ])->render();
+
+        $name = 'Academic-Report-' . \Illuminate\Support\Str::slug(($d['meta']['scope'] ?? 'school') . ' ' . ($d['meta']['term'] ?? '') . ' ' . ($d['meta']['session'] ?? '')) . '.pdf';
+
+        $pdf = Pdf::loadHTML($html)
+            ->setPaper('a4', 'portrait')
+            ->setOption(['isRemoteEnabled' => false, 'dpi' => 96, 'defaultFont' => 'DejaVu Sans']);
+
+        // "Page X of Y" in the footer (CSS counters can't give the total)
+        $pdf->render();
+        $dompdf = $pdf->getDomPDF();
+        $canvas = $dompdf->getCanvas();
+        $canvas->page_text($canvas->get_width() - 91, $canvas->get_height() - 31, 'Page {PAGE_NUM} of {PAGE_COUNT}',
+            $dompdf->getFontMetrics()->getFont('DejaVu Sans'), 7, [0.36, 0.39, 0.46]);
+
+        return $pdf->stream($name);
+    }
+
+    /** A stored school image (logo/stamp) as a data URI for the PDF, or null. */
+    private function insightsImage(?string $path): ?string
+    {
+        if (!$path) return null;
+        if (str_starts_with($path, 'data:image')) return $path;
+        $rel = ltrim(preg_replace('#^(/?storage/)#', '', parse_url($path, PHP_URL_PATH) ?? $path), '/');
+        foreach ([storage_path('app/public/' . $rel), public_path('storage/' . $rel), public_path($rel)] as $file) {
+            if (is_file($file) && filesize($file) > 100) {
+                $mime = mime_content_type($file) ?: 'image/png';
+                if (!str_starts_with($mime, 'image/')) continue;
+                return 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file));
+            }
+        }
+        return null;
+    }
 
     public function insights(Request $request, \App\Services\Analysis\ScoreInsightsService $service)
     {

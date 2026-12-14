@@ -949,17 +949,23 @@ class StudentAssessmentController extends Controller
     // PRINT MOCK RESULT (PDF)
     // =========================================================================
 
-    public function printMockResult(Request $request)
+    public function printMockResult(Request $request, ?int $forStudentId = null)
     {
         ini_set('max_execution_time', 120);
         ini_set('memory_limit', '512M');
 
-        $studentId         = auth()->user()->student_id;
+        $studentId         = $forStudentId ?: auth()->user()->student_id;
+
+        // The mobile app (Api\V1\MockResultsController) calls this with
+        // $forStudentId and gets JSON errors instead of a redirect back.
+        $fail = fn (string $msg) => $forStudentId
+            ? response()->json(['success' => false, 'message' => $msg, 'code' => 'unavailable'], 403)
+            : back()->with('error', $msg);
         $selectedSessionId = $request->get('session_id');
         $selectedTermId    = $request->get('term_id');
 
         if (!$studentId) {
-            return back()->with('error', 'Student profile not found.');
+            return $fail('Student profile not found.');
         }
 
         $student = Student::where('id', $studentId)
@@ -967,7 +973,7 @@ class StudentAssessmentController extends Controller
             ->first();
 
         if (!$student || !$student->can_view_assessments) {
-            return back()->with('error', 'You do not have permission to print assessments.');
+            return $fail('You do not have permission to print assessments.');
         }
 
         $studentClassData = DB::table('studentclass')
@@ -989,7 +995,7 @@ class StudentAssessmentController extends Controller
             ->first();
 
         if (!$studentClassData) {
-            return back()->with('error', 'No class data found.');
+            return $fail('No class data found.');
         }
 
         if (!$selectedTermId) {
