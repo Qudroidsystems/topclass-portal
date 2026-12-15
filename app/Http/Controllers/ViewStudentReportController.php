@@ -1112,21 +1112,39 @@ class ViewStudentReportController extends Controller
         }
     }
 
+ // =========================================================================
+    // REPLACE the whole exportClassResultsPdf() method in
+    // app/Http/Controllers/ViewStudentReportController.php with this one.
+    // =========================================================================
+
     public function exportClassResultsPdf(Request $request)
     {
         try {
             ini_set('max_execution_time', 300);
             ini_set('memory_limit', '512M');
 
+            // NEW: validate the date picked on the index page
+            $request->validate([
+                'issued_date' => 'nullable|date',
+            ]);
+
             $schoolclassid   = $request->input('schoolclassid');
             $sessionid       = $request->input('sessionid');
             $termid          = $request->input('termid', 3);
             $studentIds      = $request->input('studentIds', []);
             $selectedColumns = $request->input('selectedColumns', []);
+
+            // FIX: the page sends 'cum_ave' (not 'cum'), so accept both.
+            // Before, 'cum_ave' failed this check and silently fell back to 'total'.
             $gradeBasis      = $request->input('grade_basis', 'total');
-            if (!in_array($gradeBasis, ['total', 'cum'], true)) {
+            if (!in_array($gradeBasis, ['total', 'cum', 'cum_ave'], true)) {
                 $gradeBasis = 'total';
             }
+
+            // NEW: date the result is issued (defaults to tomorrow if none sent)
+            $issuedDate = $request->filled('issued_date')
+                ? \Carbon\Carbon::parse($request->input('issued_date'))
+                : now()->addDay();
 
             if (!$schoolclassid || !$sessionid || !$termid) {
                 return response()->json(['success' => false, 'message' => 'Missing required parameters'], 400);
@@ -1177,6 +1195,7 @@ class ViewStudentReportController extends Controller
 
             $viewData = [
                 'allStudentData' => $allStudentData,
+                'issuedDate'     => $issuedDate,          // NEW → used by the PDF view
                 'metadata' => [
                     'class_name'       => $className,
                     'session'          => $schoolsession,

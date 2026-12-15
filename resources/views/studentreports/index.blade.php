@@ -465,6 +465,14 @@ select.r-input {
     background: var(--r-accent); border-color: var(--r-accent); color: #fff;
 }
 
+/* ── Issue date picker ── */
+.issue-date-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.issue-date-row .r-input { max-width: 200px; }
+.issue-chip { height: 42px; padding: 0 14px; }
+.issue-chip.active { border-color: var(--r-accent); color: var(--r-accent); background:#eff6ff; }
+#issueDatePreview { font-size:12.5px; font-weight:600; color:var(--r-primary); margin-top:10px; }
+#issueDatePreview.is-empty { color: var(--r-danger); }
+
 /* ── Small screens ── */
 @media (max-width: 991.98px) {
     .r-filter-actions { width: 100%; flex-wrap: wrap; }
@@ -723,6 +731,25 @@ select.r-input {
 
                 <div id="columnSelectionForm" style="display:none;">
                     <div class="row g-3">
+
+                        {{-- Date Result Is Issued --}}
+                        <div class="col-12">
+                            <div class="col-section-card">
+                                <div class="col-section-header">
+                                    <span><i class="ri-calendar-event-line me-1"></i>Date Result Is Issued</span>
+                                </div>
+                                <div class="col-section-body">
+                                    <div class="issue-date-row">
+                                        <input type="date" id="issuedDate" class="r-input">
+                                        <button type="button" class="r-btn secondary issue-chip" data-offset="0">Today</button>
+                                        <button type="button" class="r-btn secondary issue-chip" data-offset="1">Tomorrow</button>
+                                        <button type="button" class="r-btn secondary issue-chip" data-offset="monday">Next Monday</button>
+                                    </div>
+                                    <div id="issueDatePreview"></div>
+                                </div>
+                            </div>
+                        </div>
+
                         {{-- Grade Basis Toggle --}}
                         <div class="col-12">
                             <div class="col-section-card">
@@ -834,6 +861,68 @@ select.r-input {
         if (match) return decodeURIComponent(match[1]);
 
         return '';
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    // Issue date picker
+    // ══════════════════════════════════════════════════════════════════
+
+    /** YYYY-MM-DD in LOCAL time (toISOString() uses UTC and can shift the day). */
+    function toLocalISO(d) {
+        const p = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+
+    /** offset = number of days from today, or 'monday' for the next Monday. */
+    function dateFromOffset(offset) {
+        const d = new Date();
+        if (offset === 'monday') {
+            const diff = ((8 - d.getDay()) % 7) || 7; // days until next Monday
+            d.setDate(d.getDate() + diff);
+        } else {
+            d.setDate(d.getDate() + parseInt(offset, 10));
+        }
+        return d;
+    }
+
+    /** "Wednesday, 16th December, 2026" */
+    function formatLongDate(d) {
+        const day = d.getDate();
+        const suffix = (day % 10 === 1 && day !== 11) ? 'st'
+                     : (day % 10 === 2 && day !== 12) ? 'nd'
+                     : (day % 10 === 3 && day !== 13) ? 'rd' : 'th';
+        return d.toLocaleDateString('en-GB', { weekday: 'long' }) + ', ' +
+               day + suffix + ' ' +
+               d.toLocaleDateString('en-GB', { month: 'long' }) + ', ' +
+               d.getFullYear();
+    }
+
+    function refreshIssueDatePreview() {
+        const input   = document.getElementById('issuedDate');
+        const preview = document.getElementById('issueDatePreview');
+        if (!input || !preview) return;
+
+        if (!input.value) {
+            preview.textContent = 'Please choose a date.';
+            preview.classList.add('is-empty');
+        } else {
+            const d = new Date(input.value + 'T00:00:00');
+            preview.textContent = '📅 Will print as: ' + formatLongDate(d);
+            preview.classList.remove('is-empty');
+        }
+
+        // highlight the quick-pick chip that matches the chosen date
+        document.querySelectorAll('.issue-chip').forEach(chip => {
+            chip.classList.toggle(
+                'active',
+                !!input.value && toLocalISO(dateFromOffset(chip.dataset.offset)) === input.value
+            );
+        });
+    }
+
+    function setIssueDate(date) {
+        document.getElementById('issuedDate').value = toLocalISO(date);
+        refreshIssueDatePreview();
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -1068,6 +1157,9 @@ select.r-input {
 
         window.currentPrintParams = { classId, sessionId, termId, studentIds };
 
+        // Default the issue date to TOMORROW every time the modal opens
+        setIssueDate(dateFromOffset(1));
+
         console.log('[loadColumnOptions] Fetching columns', { classId, sessionId, termId });
 
         fetch('{{ route("studentreports.column-options") }}', {
@@ -1171,6 +1263,11 @@ select.r-input {
     document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('gradeBasisTotal')?.addEventListener('change', refreshGradeBasisVisuals);
         document.getElementById('gradeBasisCumAve')?.addEventListener('change', refreshGradeBasisVisuals);
+
+        // Issue date: quick-pick chips + manual date input
+        document.querySelectorAll('.issue-chip').forEach(chip =>
+            chip.addEventListener('click', () => setIssueDate(dateFromOffset(chip.dataset.offset))));
+        document.getElementById('issuedDate')?.addEventListener('input', refreshIssueDatePreview);
     });
 
     document.getElementById('saveColumnSelection').addEventListener('click', function () {
@@ -1184,6 +1281,15 @@ select.r-input {
             return;
         }
 
+        // Issue date must be chosen
+        const issuedDate = document.getElementById('issuedDate').value;
+        if (!issuedDate) {
+            Swal.fire({ icon: "warning", title: "No Date Chosen",
+                        text: "Please choose the date the result is issued." });
+            return;
+        }
+        const issuedDateLabel = formatLongDate(new Date(issuedDate + 'T00:00:00'));
+
         const params = window.currentPrintParams;
         const gradeBasisEl = document.querySelector('input[name="gradeBasis"]:checked');
         const gradeBasis = gradeBasisEl ? gradeBasisEl.value : 'total';
@@ -1196,6 +1302,7 @@ select.r-input {
                 <p><strong>Session:</strong> ${document.getElementById('idsession').options[document.getElementById('idsession').selectedIndex].text}</p>
                 <p><strong>Term:</strong> ${document.getElementById('idterm').options[document.getElementById('idterm').selectedIndex].text}</p>
                 <p><strong>Grade Basis:</strong> ${gradeBasis === 'cum_ave' ? 'Cumulative Average' : 'Term Total'}</p>
+                <p><strong>Issued On:</strong> ${issuedDateLabel}</p>
                 <p><strong>Students Selected:</strong> ${params.studentIds.length}</p>
                 <p><strong>Columns Selected:</strong> ${selectedColumns.length}</p>
                 <p>Generating PDF… Please wait.</p>`,
@@ -1225,6 +1332,7 @@ select.r-input {
         addInput('termid',          params.termId);
         addInput('response_method', 'inline');
         addInput('grade_basis',     gradeBasis);
+        addInput('issued_date',     issuedDate);   // NEW (format: YYYY-MM-DD)
         params.studentIds.forEach((id,  i) => addInput(`studentIds[${i}]`,      id));
         selectedColumns.forEach((col,   i) => addInput(`selectedColumns[${i}]`, col));
 

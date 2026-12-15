@@ -443,6 +443,13 @@
     </style>
 </head>
 <body>
+    @php
+        // Date the result is issued — chosen on the index page and sent by the
+        // controller as $issuedDate (Carbon). Falls back to tomorrow if missing
+        // (e.g. the mobile-app route that doesn't pass one).
+        $issuedDateFormatted = ($issuedDate ?? now()->addDay())->format('jS F, Y');
+    @endphp
+
     @foreach ($allStudentData as $index => $studentData)
         @php
             $isFirstTerm = ($studentData['termid'] ?? 1) == 1;
@@ -775,7 +782,7 @@
                         <tr>
                             <td>
                                 <span class="font-bold">This Result was issued on  </span>
-                                <span class="text-dot-space2"> {{ now()->format('jS F, Y') }}</span>
+                                <span class="text-dot-space2"> {{ $issuedDateFormatted }}</span>
 
                                 <span class="font-bold">and collected by</span>
                                 <span class="">.......................................</span>
