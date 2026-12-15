@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <title>Class Results - {{ $metadata['class_name'] }} - {{ $metadata['session'] }} - {{ $metadata['term'] }}</title>
     <style>
-        /* dompdf's default page margin (~12mm) + body margin pushed the footer onto a 2nd page */
+        /* Page margin = the white gap between the paper edge and the frame border.
+           NOTE: do not use a bare `* { margin:0 }` reset — in dompdf it also wipes this
+           @page margin and the border ends up touching the paper edge. */
         @page {
-            margin: 6mm;
+            margin: 7mm;
         }
 
         /* Basic reset and font setup */
-        * {
+        body, body * {
             margin: 0;
             padding: 0;
         }
@@ -66,25 +68,28 @@
 
 
         /* ── Full-page centred frame (one per student) ──
-           Replaces the old .student-section box. The table fills the printable
-           A4 area (297mm - 2x6mm page margin = 285mm; 281mm leaves a safe gap so
-           dompdf never spills onto an extra blank page) and the content sits in
-           the vertical middle, so there is equal space above and below. */
-        .page-wrap { page-break-after: always; width: 100%; }
+           A table is used so the content can be vertically centred inside the
+           frame: equal white space above and below. 192mm wide leaves an even
+           gap left/right; 275mm is the tallest that is safe on A4 with the 7mm
+           page margin (anything taller risks a 2nd blank page). */
+        .page-wrap { page-break-after: always; width: 192mm; margin: 0 auto; }
         .page-wrap.last { page-break-after: avoid; }
         table.page-frame {
-            width: 100%;
-            height: 281mm;
+            width: 192mm;
             border: 3px double #000000;
             border-collapse: separate;
             border-spacing: 0;
         }
         td.page-cell {
-            height: 281mm;
+            height: 275mm;
             vertical-align: middle;
             text-align: left;
-            padding: 6mm;
+            padding: 2mm 5mm;
         }
+
+        /* Many subjects (more than 14) → tighter rows so it still fits one page */
+        table.page-frame.dense .result-table tbody td { padding-top: 1px; padding-bottom: 1px; font-size: 9px; }
+        table.page-frame.dense .report-title { margin: 4px 0; padding: 5px 16px; }
 
         .fraction {
             display: inline-block;
@@ -274,7 +279,7 @@
 
         .result-table tbody td {
             border: 1px solid #000000;
-            padding: 4px 3px;
+            padding: 3px 3px;
             text-align: center;
             font-size: 10px;
             background: white;
@@ -475,6 +480,7 @@
     @foreach ($allStudentData as $index => $studentData)
         @php
             $isFirstTerm = ($studentData['termid'] ?? 1) == 1;
+            $isDense     = count($studentData['scores'] ?? []) > 14;
             $schoolInfo  = $studentData['schoolInfo'] ?? null;
             $student     = $studentData['students'] && $studentData['students']->isNotEmpty() ? $studentData['students']->first() : null;
             $profile     = $studentData['studentpp'] && $studentData['studentpp']->isNotEmpty() ? $studentData['studentpp']->first() : null;
@@ -500,7 +506,7 @@
             };
         @endphp
         <div class="page-wrap {{ $loop->last ? 'last' : '' }}">
-        <table class="page-frame"><tr><td class="page-cell">
+        <table class="page-frame {{ $isDense ? 'dense' : '' }}"><tr><td class="page-cell">
             <div class="student-section-inner">
                 <!-- Header Section -->
                 <div class="header">
