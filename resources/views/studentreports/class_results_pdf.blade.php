@@ -64,6 +64,28 @@
             }
         }
 
+
+        /* ── Full-page centred frame (one per student) ──
+           Replaces the old .student-section box. The table fills the printable
+           A4 area (297mm - 2x6mm page margin = 285mm; 281mm leaves a safe gap so
+           dompdf never spills onto an extra blank page) and the content sits in
+           the vertical middle, so there is equal space above and below. */
+        .page-wrap { page-break-after: always; width: 100%; }
+        .page-wrap.last { page-break-after: avoid; }
+        table.page-frame {
+            width: 100%;
+            height: 281mm;
+            border: 3px double #000000;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        td.page-cell {
+            height: 281mm;
+            vertical-align: middle;
+            text-align: left;
+            padding: 6mm;
+        }
+
         .fraction {
             display: inline-block;
             font-family: Arial, sans-serif;
@@ -477,7 +499,8 @@
                 default         => 'promotion-default',
             };
         @endphp
-        <div class="student-section">
+        <div class="page-wrap {{ $loop->last ? 'last' : '' }}">
+        <table class="page-frame"><tr><td class="page-cell">
             <div class="student-section-inner">
                 <!-- Header Section -->
                 <div class="header">
@@ -804,6 +827,7 @@
                     <div class="powered-by">Powered by Qudroid Systems | <a href="https://qudroids.com/" style="color:#000000;text-decoration:none;">https://qudroids.com/</a> | +2349057522004</div>
                 </div>
             </div>
+        </td></tr></table>
         </div>
     @endforeach
 </body>
