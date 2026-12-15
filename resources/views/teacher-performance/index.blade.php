@@ -2,6 +2,7 @@
 @extends('layouts.master')
 
 @section('content')
+<div class="main-content">
 @include('teacher-performance.partials.styles')
 
 <div class="page-content">
@@ -381,4 +382,5 @@ window.TP = (function () {
     return { openObservation: id => openForm('tpObsModal', id), openCheck: id => openForm('tpChkModal', id), del };
 })();
 </script>
+</div>
 @endsection

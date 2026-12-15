@@ -2,6 +2,7 @@
 @extends('layouts.master')
 
 @section('content')
+<div class="main-content">
 @include('teacher-performance.partials.styles')
 <div class="page-content">
 <div class="container-fluid tp">
@@ -66,4 +67,5 @@
     <div class="modal-body">@include('appraisals.partials.builder', ['cycle' => null])</div>
 </div></div></div>
 @endcan
+</div>
 @endsection

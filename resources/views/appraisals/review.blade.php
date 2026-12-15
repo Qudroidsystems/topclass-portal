@@ -2,6 +2,7 @@
 @extends('layouts.master')
 
 @section('content')
+<div class="main-content">
 @include('teacher-performance.partials.styles')
 @php
     $statusLabels = \App\Models\Appraisal\Appraisal::STATUSES;
@@ -165,4 +166,5 @@
     };
 })();
 </script>
+</div>
 @endsection

@@ -66,4 +66,45 @@ return Application::configure(basePath: dirname(__DIR__))
             report($e);
             return response()->json(['success' => false, 'code' => 'server_error', 'message' => 'Something went wrong. Please try again.'], 500);
         });
+
+        // Expired session / CSRF token ("419 Page Expired") on the web portal:
+        // go to the login page with a message instead. Laravel turns
+        // TokenMismatchException into an HttpException(419) before render
+        // callbacks run, so match the 419 status.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, $request) {
+            if ($e->getStatusCode() !== 419 || $request->is('api/*')) {
+                return null;
+            }
+
+            $message = 'Your session has expired. Please log in again.';
+            $loginUrl = route('login');
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'status'   => 'error',
+                    'message'  => $message,
+                    'redirect' => $loginUrl . '?expired=1',
+                ], 419);
+            }
+
+            // Come back to the page they were on (not the form's POST address) after logging in.
+            $back = url()->previous();
+            $sameSite = $back && parse_url($back, PHP_URL_HOST) === $request->getHost();
+            $isAuthPage = $back && preg_match('#/(login|logout|password|register)(/|\?|$)#', (string) parse_url($back, PHP_URL_PATH) . '/');
+
+            if (\Illuminate\Support\Facades\Auth::check()) {
+                \Illuminate\Support\Facades\Auth::logout();
+            }
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                if ($sameSite && !$isAuthPage) {
+                    $request->session()->put('url.intended', $back);
+                }
+            }
+
+            return redirect()->to($loginUrl)
+                ->with('session_expired', true)
+                ->with('error', $message);
+        });
     })->create();

@@ -2,6 +2,7 @@
 @extends('layouts.master')
 
 @section('content')
+<div class="main-content">
 @include('teacher-performance.partials.styles')
 @php
     $statusLabels = \App\Models\Appraisal\Appraisal::STATUSES + ['not_started' => 'Not started'];
@@ -97,6 +98,7 @@
             <p class="text-muted mb-0">No questions yet.</p>
         @endforelse
     </div>
+</div>
 </div>
 </div>
 @endsection

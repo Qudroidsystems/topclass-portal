@@ -2,6 +2,7 @@
 @extends('layouts.master')
 
 @section('content')
+<div class="main-content">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Outfit:wght@300;400;500;600;700&display=swap');
 
@@ -686,4 +687,5 @@
     if (INITIAL.student) load(INITIAL.student, CAN.compare ? INITIAL.compare : null);
 })();
 </script>
+</div>
 @endsection
