@@ -17,6 +17,10 @@ use App\Http\Controllers\Api\V1\Admin\LeaveApprovalController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CbtController;
 use App\Http\Controllers\Api\V1\CalendarController;
+use App\Http\Controllers\Api\V1\CommentsController;
+use App\Http\Controllers\Api\V1\Staff\VettingController;
+use App\Http\Controllers\Api\V1\Staff\LmsTeachController;
+use App\Http\Controllers\Api\V1\Staff\AppraisalController as StaffAppraisal;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\LmsController;
 use App\Http\Controllers\Api\V1\MockResultsController;
@@ -87,6 +91,10 @@ Route::middleware(['auth:sanctum', 'api.active', 'throttle:120,1,api'])->group(f
     // ── Broadsheets & report-card approval (class teachers, principal) ────
     Route::prefix('results')->name('results.')->middleware('api.feature:results')->group(function () {
         Route::get('board', [ResultsController::class, 'board'])->name('board');
+        // Report comments (class teacher / principal)
+        Route::get('comments', [CommentsController::class, 'classes'])->name('comments');
+        Route::get('classes/{class}/comments', [CommentsController::class, 'show'])->whereNumber('class')->name('comments.show');
+        Route::post('classes/{class}/comments', [CommentsController::class, 'save'])->whereNumber('class')->middleware('throttle:30,1,api-comments')->name('comments.save');
         Route::post('approve-all', [ResultsController::class, 'approveAll'])->name('approve-all');
         Route::get('classes/{class}/broadsheet', [ResultsController::class, 'broadsheet'])->whereNumber('class')->name('broadsheet');
         Route::get('classes/{class}/approval', [ResultsController::class, 'approval'])->whereNumber('class')->name('approval');
@@ -164,12 +172,37 @@ Route::middleware(['auth:sanctum', 'api.active', 'throttle:120,1,api'])->group(f
             Route::get('scoresheets/{subjectclass}/excel', [ScoresheetController::class, 'excelDownload'])->whereNumber('subjectclass')->name('scoresheets.excel');
             Route::post('scoresheets/{subjectclass}/excel', [ScoresheetController::class, 'excelUpload'])->whereNumber('subjectclass')->middleware('throttle:20,1,api-import')->name('scoresheets.import');
             Route::get('scoresheets/{subjectclass}/marksheet', [ScoresheetController::class, 'marksheet'])->whereNumber('subjectclass')->name('scoresheets.marksheet');
+
+            // Subject vetting (terminal + mock: ?mode=mock)
+            Route::get('vetting', [VettingController::class, 'index'])->name('vetting.index');
+            Route::get('vetting/{id}', [VettingController::class, 'show'])->whereNumber('id')->name('vetting.show');
+            Route::post('vetting/{id}/vet', [VettingController::class, 'vet'])->whereNumber('id')->name('vetting.vet');
+            Route::post('vetting/{id}/status', [VettingController::class, 'status'])->whereNumber('id')->name('vetting.status');
         });
 
         Route::get('classes', [StaffAttendance::class, 'classes'])->name('classes');
         Route::get('attendance/register', [StaffAttendance::class, 'registerSheet'])->name('attendance.register');
         Route::post('attendance', [StaffAttendance::class, 'saveRegister'])->name('attendance.save');
         Route::post('attendance/mark-all-present', [StaffAttendance::class, 'allPresent'])->name('attendance.all-present');
+
+        // E-learning: Learning Monitor + grading
+        Route::middleware('api.feature:elearning')->prefix('lms')->name('lms.')->group(function () {
+            Route::get('monitor', [LmsTeachController::class, 'monitor'])->name('monitor');
+            Route::get('monitor/students/{student}', [LmsTeachController::class, 'student'])->whereNumber('student')->name('monitor.student');
+            Route::post('monitor/remind', [LmsTeachController::class, 'remind'])->middleware('throttle:20,1')->name('monitor.remind');
+            Route::get('grading', [LmsTeachController::class, 'grading'])->name('grading');
+            Route::get('courses/{course}/assignments/{assignment}/submissions', [LmsTeachController::class, 'submissions'])->whereNumber(['course', 'assignment'])->name('submissions');
+            Route::post('courses/{course}/assignments/{assignment}/submissions/{submission}/grade', [LmsTeachController::class, 'gradeSubmission'])->whereNumber(['course', 'assignment', 'submission'])->name('submissions.grade');
+            Route::get('courses/{course}/quizzes/{quiz}/review', [LmsTeachController::class, 'quizReview'])->whereNumber(['course', 'quiz'])->name('quiz.review');
+            Route::post('courses/{course}/quizzes/{quiz}/attempts/{attempt}/grade', [LmsTeachController::class, 'gradeAttempt'])->whereNumber(['course', 'quiz', 'attempt'])->name('quiz.grade');
+        });
+
+        // My appraisal
+        Route::get('appraisal', [StaffAppraisal::class, 'index'])->name('appraisal.index');
+        Route::get('appraisal/evidence/{answer}', [StaffAppraisal::class, 'evidence'])->whereNumber('answer')->name('appraisal.evidence');
+        Route::post('appraisal/reviews/{appraisal}/acknowledge', [StaffAppraisal::class, 'acknowledge'])->whereNumber('appraisal')->name('appraisal.acknowledge');
+        Route::get('appraisal/{cycle}', [StaffAppraisal::class, 'show'])->whereNumber('cycle')->name('appraisal.show');
+        Route::post('appraisal/{cycle}', [StaffAppraisal::class, 'save'])->whereNumber('cycle')->middleware('throttle:30,1')->name('appraisal.save');
 
         Route::get('leave', [StaffLeave::class, 'index'])->name('leave.index');
         Route::post('leave', [StaffLeave::class, 'store'])->name('leave.store');

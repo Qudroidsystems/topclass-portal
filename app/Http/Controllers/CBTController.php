@@ -198,9 +198,12 @@ class CBTController extends Controller
             $authUserId   = auth()->user()->id;
             $studentRegId = auth()->user()->student_id;
 
+            // Never load which option is correct here: the question list is
+            // embedded in the exam page, so anything sent is readable in the
+            // browser. Marking happens on submit (CbtMarker), on the server.
             $exam = Exam::where('id', $examid)
                 ->with(['questions.options' => function ($query) {
-                    $query->select('id', 'question_id', 'option_text', 'is_correct');
+                    $query->select('id', 'question_id', 'option_text');
                 }])
                 ->firstOrFail();
 
@@ -231,20 +234,16 @@ class CBTController extends Controller
 
             // Build questions array
             $questions = $exam->questions->map(function ($question) {
-                $correctOption = $question->options->where('is_correct', true)->first();
-
                 return [
                     'id'             => $question->id,
                     'text'           => $question->question_text,
                     'type'           => $question->type,
                     'options'        => $question->options->map(function ($option) {
                         return [
-                            'id'         => $option->id,
-                            'text'       => $option->option_text,
-                            'is_correct' => $option->is_correct
+                            'id'   => $option->id,
+                            'text' => $option->option_text,
                         ];
                     })->toArray(),
-                    'correct_answer' => $correctOption ? $correctOption->option_text : '',
                     'image_url'      => $question->image ? asset('storage/' . $question->image) : null,
                     'marks'          => (float) ($question->marks ?? 1.0),
                 ];

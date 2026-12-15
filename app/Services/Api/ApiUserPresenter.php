@@ -56,6 +56,12 @@ class ApiUserPresenter
             'payroll.self'          => $isStaff,
             'notices.view'          => $can('View notices'),
             'results.board'         => $classTeacher || $can('View report-approvals', 'Approve report cards', 'View student-report'),
+            'results.vetting'       => ($isStaff || $hasWorkRole) && self::safe(fn () => DB::table('subject_vettings')->where('userid', (string) $user->id)->exists()
+                || (\Illuminate\Support\Facades\Schema::hasTable('mock_subject_vettings') && DB::table('mock_subject_vettings')->where('userid', (string) $user->id)->exists()), false),
+            'lms.teach'             => $can('Manage courses', 'Grade coursework') && self::safe(fn () => \Illuminate\Support\Facades\Schema::hasTable('lms_courses'), false),
+            'appraisal.self'        => $can('View my-appraisal') && self::safe(fn () => \Illuminate\Support\Facades\Schema::hasTable('appraisal_cycles'), false),
+            'results.comments'      => $classTeacher || $can('View student-report', 'Update my-principals-comment')
+                || self::safe(fn () => DB::table('principalscomments')->where('staffId', $user->id)->exists(), false),
             'reports.submit'        => false, // no report-card approval on TopClass
             'reports.approve'       => false,
             'timetable.reminders'   => $isStaff,
