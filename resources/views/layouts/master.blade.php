@@ -526,6 +526,9 @@
                                     <li class="nav-item">
                                         <a href="{{ route('users.index') }}" class="nav-link" data-key="t-signin">Users</a>
                                     </li>
+                                    <li class="nav-item">
+                                        <a href="{{ route('staff-logins.index') }}" class="nav-link">Staff Logins &amp; Passwords</a>
+                                    </li>
                                 </ul>
                             </div>
                         </li>
@@ -573,8 +576,8 @@
                                 </li>
                                 @endif
                                 <li class="nav-item">
-                                    <a href="{{ route('profile.settings', ['id' => Auth::id()]) }}#security" class="nav-link ps-4">
-                                        <i class="ri-lock-password-line me-2"></i> Change Password
+                                    <a href="{{ route('account.login-details') }}" class="nav-link ps-4">
+                                        <i class="ri-lock-password-line me-2"></i> Login Details (username &amp; password)
                                     </a>
                                 </li>
                             </ul>
@@ -2175,12 +2178,16 @@
 
         /* ── Users & Privileges ── */
         {title:'User Management',                       url:'{{ route("users.index") }}',                                    icon:'mdi-account-group',           category:'Users & Privileges',  keywords:['staff','accounts','login','users']},
+        @can('View user')
+        {title:'Staff Logins & Passwords',              url:'{{ route("staff-logins.index") }}',                             icon:'mdi-key-variant',             category:'Users & Privileges',  keywords:['staff','username','password','reset','print','login slips','bulk']},
+        @endcan
         {title:'Roles',                                 url:'{{ route("roles.index") }}',                                    icon:'mdi-shield-account',          category:'Users & Privileges',  keywords:['permissions','access','roles']},
         {title:'Permissions',                           url:'{{ route("permissions.index") }}',                              icon:'mdi-lock',                    category:'Users & Privileges',  keywords:['access','rights','permissions']},
 
         /* ── My Account ── */
         {title:'My Profile',                            url:'{{ route("users.overview", ["id" => Auth::id()]) }}',           icon:'mdi-account-circle',          category:'My Account',          keywords:['profile','bio','account']},
         {title:'Account Settings',                      url:'{{ route("profile.settings", ["id" => Auth::id()]) }}',         icon:'mdi-cog',                     category:'My Account',          keywords:['settings','password','avatar']},
+        {title:'Login Details',                         url:'{{ route("account.login-details") }}',                         icon:'mdi-lock-reset',              category:'My Account',          keywords:['username','password','change password','login']},
 
         /* ── Students ── */
         {title:'All Students',                          url:'{{ route("student.index") }}',                                  icon:'mdi-school',                  category:'Students',            keywords:['pupils','learners','students','list']},

@@ -183,6 +183,24 @@ Route::group(['middleware' => ['auth']], function () {
     Route::resource('users', UserController::class)->except(['destroy']);
 
     // ===================================================================
+    // STAFF LOGINS (usernames, passwords, printable slips)
+    // ===================================================================
+    Route::prefix('staff-logins')->name('staff-logins.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\StaffLoginController::class, 'index'])->name('index');
+        Route::post('/bulk', [\App\Http\Controllers\StaffLoginController::class, 'bulk'])->name('bulk');
+        Route::get('/slips', [\App\Http\Controllers\StaffLoginController::class, 'slips'])->name('slips');
+        Route::get('/slips.csv', [\App\Http\Controllers\StaffLoginController::class, 'slipsCsv'])->name('slips.csv');
+        Route::post('/slips/clear', [\App\Http\Controllers\StaffLoginController::class, 'clearSlips'])->name('slips.clear');
+        Route::post('/{user}/reset', [\App\Http\Controllers\StaffLoginController::class, 'resetOne'])->whereNumber('user')->name('reset');
+        Route::post('/{user}/username', [\App\Http\Controllers\StaffLoginController::class, 'setUsername'])->whereNumber('user')->name('username');
+        Route::post('/{user}/toggle', [\App\Http\Controllers\StaffLoginController::class, 'toggle'])->whereNumber('user')->name('toggle');
+    });
+
+    // Own sign-in details (username / password) — also where temporary passwords are replaced
+    Route::get('/account/login-details', [\App\Http\Controllers\AccountLoginController::class, 'edit'])->name('account.login-details');
+    Route::put('/account/login-details', [\App\Http\Controllers\AccountLoginController::class, 'update'])->name('account.login-details.update');
+
+    // ===================================================================
     // STUDENT ID CARDS
     // ===================================================================
     Route::get('/student-id-cards', [StudentIdCardController::class, 'index'])->name('student-id-cards.index');

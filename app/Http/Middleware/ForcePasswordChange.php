@@ -11,16 +11,20 @@ use Illuminate\Http\Request;
  */
 class ForcePasswordChange
 {
-    protected array $allowed = ['parent.password', 'parent.password.update', 'logout'];
+    protected array $allowed = ['parent.password', 'parent.password.update', 'account.login-details', 'account.login-details.update', 'logout'];
 
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
         if ($user && !empty($user->must_change_password) && !$request->routeIs(...$this->allowed)) {
+            // Parents use the parent portal page; staff and everyone else use Login Details.
+            $onlyParent = method_exists($user, 'hasRole') && $user->hasRole('Parent')
+                && $user->roles()->where('name', '!=', 'Parent')->doesntExist();
+            $target = $onlyParent ? 'parent.password' : 'account.login-details';
             if ($request->expectsJson()) {
-                return response()->json(['message' => 'Please change your temporary password first.', 'redirect' => route('parent.password')], 403);
+                return response()->json(['message' => 'Please change your temporary password first.', 'redirect' => route($target)], 403);
             }
-            return redirect()->route('parent.password')->with('warning', 'Please choose your own password to continue.');
+            return redirect()->route($target)->with('warning', 'Please choose your own password to continue.');
         }
 
         return $next($request);

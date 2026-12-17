@@ -18,7 +18,7 @@ use Illuminate\Validation\Rules\Password;
 /**
  * Token sign-in for the mobile app (Laravel Sanctum).
  *
- * Same rules as the web login: e-mail or phone number (parents sign in with
+ * Same rules as the web login: e-mail, username or phone number (parents sign in with
  * their phone), disabled accounts are refused, temporary passwords must be
  * changed before anything else. Each phone gets its own token, so signing
  * out on one phone does not sign out the others.
@@ -200,7 +200,8 @@ class AuthController extends ApiController
         if (str_contains($login, '@')) {
             return User::where('email', $login)->first();
         }
-        return ParentAccountService::findByPhone($login)
+        return User::where('username', $login)->first()
+            ?? ParentAccountService::findByPhone($login)
             ?? User::where('email', $login)->first();
     }
 
