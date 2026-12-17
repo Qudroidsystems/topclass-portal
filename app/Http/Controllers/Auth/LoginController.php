@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 
 class LoginController extends Controller
@@ -84,6 +85,24 @@ class LoginController extends Controller
 
     protected function authenticated(Request $request, $user)
     {
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'last_login_at')) {
+            $user->forceFill(['last_login_at' => now()])->saveQuietly();
+        }
+
+        $isParent = method_exists($user, 'hasRole') && $user->hasRole('Parent');
+        $parentOnly = $isParent && !$user->can('dashboard') && Route::has('parent.dashboard');
+
+        // Temporary password: choose their own first (parents on the parent page, everyone else on Login Details).
+        if (!empty($user->must_change_password)) {
+            $onlyParentRole = $isParent && $user->roles()->where('name', '!=', 'Parent')->doesntExist();
+            return redirect()->route($onlyParentRole && Route::has('parent.password') ? 'parent.password' : 'account.login-details');
+        }
+
+        if ($parentOnly) {
+            session()->forget('intended');
+            return redirect()->intended(route('parent.dashboard'));
+        }
+
         if ($intendedUrl = session('intended')) {
             session()->forget('intended');
 
